@@ -38,4 +38,5 @@
 |---|---|---|---|
 | `Assets/TextMesh Pro/Fonts/LiberationSans.ttf` | Font | Unity TMP Essential Resources | SIL OFL 1.1 |
 | `Assets/_Game/Art/Fonts/NotoSans-Regular.ttf`, `NotoSans-Bold.ttf` | Font (Latin + Cyrillic + Kazakh) | Google Noto Fonts (`notofonts`) | SIL OFL 1.1 |
-| `Assets/_Game/Audio/*` | Music & SFX | Procedural PCM synthesis (added in `feat/save-and-audio-system`) | CC0 1.0 |
+| `Assets/_Game/Audio/Music/Music_Menu.wav`, `Music_Duel.wav` | Looping background tracks (22050 Hz PCM WAV) | Procedural PCM synthesis (`Blade Studio`) | CC0 1.0 |
+| `Assets/_Game/Audio/SFX/SFX_*.wav` (8 clips) | UI & combat SFX (`Click`, `Upgrade`, `Hit_Light`, `Hit_Heavy`, `Block`, `DarkStrike`, `Victory`, `Defeat`) | Procedural PCM synthesis (`Blade Studio`) | CC0 1.0 |
