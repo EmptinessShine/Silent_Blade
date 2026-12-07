@@ -37,5 +37,5 @@
 | Asset | Type | Source / Author | License |
 |---|---|---|---|
 | `Assets/TextMesh Pro/Fonts/LiberationSans.ttf` | Font | Unity TMP Essential Resources | SIL OFL 1.1 |
-| `Assets/_Game/Art/Fonts/*` | Font | Added in `feat/localization-kz-ru-en` | SIL OFL 1.1 |
+| `Assets/_Game/Art/Fonts/NotoSans-Regular.ttf`, `NotoSans-Bold.ttf` | Font (Latin + Cyrillic + Kazakh) | Google Noto Fonts (`notofonts`) | SIL OFL 1.1 |
 | `Assets/_Game/Audio/*` | Music & SFX | Procedural PCM synthesis (added in `feat/save-and-audio-system`) | CC0 1.0 |
