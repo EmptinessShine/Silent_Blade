@@ -17,6 +17,7 @@ namespace SilentBlade.Core
         public IReadOnlyList<OpponentData> Opponents => opponents;
         public UpgradeConfig UpgradeConfig => upgradeConfig;
         public OpponentData SelectedOpponent { get; private set; }
+        public string PendingMenuPanel { get; set; }
 
         private void Awake()
         {

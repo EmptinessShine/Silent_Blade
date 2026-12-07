@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 541f1b167c58a4d628f04124fa438e6b, type: 3}
+  m_Name: Opponent_01
+  m_EditorClassIdentifier: Assembly-CSharp::SilentBlade.Data.OpponentData
+  id: 0
+  actIndex: 1
+  isBoss: 0
+  nameKey: enemy.1.name
+  arenaKey: arena.1.name
+  descriptionKey: enemy.1.desc
+  goldReward: 100
+  shardReward: 3
+  maxHp: 100
+  patrolDistance: 2.5
+  chaseSpeed: 3.2
+  attackRange: 1.6
+  attackCooldown: 1.4
+  baseDamage: 10
+  blockChance: 0.15
