@@ -1,30 +1,63 @@
 # Engineering Decisions & AI Log (`DECISIONS.md`)
 
-> Each team member documents what they asked AI tools to help build, what AI got wrong or missed, and what they manually changed/verified.
+> Each team member documents their architectural decisions, how they directed AI tools, what AI got wrong or missed, and what they manually changed and verified.
 
 ---
 
 ## Kadyrov Rassul (`Sound + UI + languages`)
 
-### 1. Decoupled Event Bus & Data Contracts (`chore/unity-project-setup`)
-- **Asked:** Set up Unity 6 project architecture so UI/Audio work without direct script references to Player or Enemy AI.
-- **What AI/initial plan risked:** Putting direct `FindObjectOfType<AudioManager>()` or tight UI references inside combat scripts causes merge conflicts across branches.
-- **Fix / Decision:** Introduced a lightweight `CombatEvents` static C# event bus (`Scripts/Core/CombatEvents.cs`) and shared `OpponentData` / `UpgradeConfig` `ScriptableObject` definitions (`Scripts/Data/`) so all three team members can develop in parallel on separate folders.
+### 1. Project Architecture, Git Discipline & Team Contracts (`CombatEvents`, `OpponentData`, `UpgradeConfig`, `GameSessionState`)
+- **My decision & step:** I initialized the Unity `6000.6.7f1` Android Landscape (`1920×1080`) foundation, configured `.gitignore` to strictly exclude `Library/`, `Temp/`, `.apk`/`.aab` builds, and all Android signing keys (`*.keystore`, `*.jks`, `*.p12`), and organized `Assets/_Game/` into isolated feature folders so `Player + controls` (Yelnur), `Enemies + AI` (Damir), and `Sound + UI + languages` (my system) never collide on scene or script edits.
+- **How I directed AI / what AI risked:** I asked AI to scaffold boilerplate C# interfaces around my event-driven design. The initial AI suggestion leaned toward direct `FindObjectOfType` lookups between UI, Audio, and combat actors, which breaks when modules live in separate branches.
+- **What I changed & verified:** I enforced a static C# event bus (`CombatEvents`) plus shared `ScriptableObject` contracts (`OpponentData` for all 8 enemies/bosses across 2 Acts and `UpgradeConfig` for the 3-tier Forge) and `GameSessionState` (`DontDestroyOnLoad`) to pass the active duel target across scenes cleanly.
 
-### 2. Kazakh Glyphs & `JsonUtility` Dictionary Limitation (`feat/localization-kz-ru-en`)
-- **Asked:** Implement instant `kz / ru / en` switching for all UI text using `JsonUtility` and TextMeshPro.
-- **What AI got wrong / failed on first try:**
-  1. Unity `JsonUtility` silently ignores `Dictionary<string, string>`, returning an empty object on deserialization.
-  2. Default TMP `LiberationSans SDF` lacks Kazakh Cyrillic letters (`Ә Ғ Қ Ң Ө Ұ Ү Һ І`), rendering tofu boxes `□`.
-  3. Initial `github.com/.../raw/main/...` font URL returned an HTML 404 page instead of a `.ttf` binary.
-- **Fix / Decision:** Switched `ui_strings.json` to an array wrapper (`entries[]`) mapped into a runtime `Dictionary` in `LocalizationManager.Awake()`; fetched verified `NotoSans-Regular.ttf` / `NotoSans-Bold.ttf` (`SIL OFL 1.1`) from `raw.githubusercontent.com` and generated a Dynamic `NotoSans-Regular SDF` asset in `SilentBladeUISceneBuilder`.
+### 2. Main Menu UX & Navigation Flow — Variant 2 Bottom Dock (`MainMenuView`, `UINavigationController`, `SafeAreaFitter`)
+- **My decision & step:** After comparing three layout directions (left sidebar, bottom dock, and title+hub), I chose **Variant 2 (Dark Fantasy / Bottom Dock)** with a centered gothic title stage and four bottom dock actions (`Forge`, prominent `PLAY`, `Arenas`, `Options`), plus a top bar showing only Gold/Shards on the left and a quick audio mute toggle on the right. Before writing Unity C# UI code, I prototyped and verified all 6 screens and modal transitions in an interactive 16:9 Landscape HTML mockup.
+- **What AI got wrong:**
+  1. AI initially placed a `[KZ|RU|EN]` language bar directly in the Main Menu top bar, cluttering the title screen and duplicating controls.
+  2. AI's first Canvas hierarchy omitted Android display-cutout handling (`Screen.safeArea`), which would clip edge buttons on notched phones.
+- **What I changed & verified:** I explicitly removed language buttons from `MainMenuView`, kept `ҚАЗ / РУС / ENG` switching strictly inside the shared `Modal_Settings` prefab (accessible from both Main Menu `Options` and `Modal_Pause`), and wrapped every screen inside `SafeAreaPanel` (`SafeAreaFitter`) scaled at `1920×1080` (`Match = 0.5`).
 
-### 3. Corrupt-File-Safe Saves & Variant 2 UI Layout (`feat/save-and-audio-system`, `feat/ui-navigation-and-modals`)
-- **Asked:** Persist gold, shards, upgrades, volume, and language locally; implement Variant 2 (Bottom Dock) Main Menu and AdMob test hooks.
-- **What AI got wrong / adjusted:**
-  1. Standard `File.WriteAllText` directly over the save file can corrupt data on mid-write crash; missing/corrupted JSON threw exceptions if not sanitized.
-  2. Initial layout draft placed a `[KZ|RU|EN]` bar on the Main Menu, cluttering the top bar.
-- **Fix / Decision:** Added `.tmp` atomic swap + `.bak` backup recovery and field clamping (`Sanitize`) in `SaveManager`; kept Main Menu clean (only currencies + Quick Mute on top bar, 4-button Bottom Dock) and placed the `ҚАЗ / РУС / ENG` selector strictly inside the shared `Modal_Settings` prefab; isolated AdMob rewards (`×2 Gold`, `Second Wind +40% HP`, `Shard Chest`) so bonuses execute only inside `onRewardEarned` using official test unit ID `ca-app-pub-3940256099942544/5224354917`.
+### 3. Hub Screens, Duel HUD & Standalone Sandbox Mode (`ArenaSelectView`, `ForgeView`, `CombatHUDController`, `PauseModalView`, `ResultModalView`)
+- **My decision & step:** I designed the full screen loop: `ArenaSelectView` (Act I / Act II tabs, 4 opponent cards per Act with defeated/next/locked states and detail footer), `ForgeView` (3-tier upgrades for Blade, Armor, and Blight + Shard Chest), `CombatHUDController` (Player HP + delayed damage trail, Blight Gauge `0–100%` unlocking `Dark Strike`, Best-of-3 round dots, timer, Boss `PHASE II` badge under 50% HP, and TouchControls events for Yelnur's `PlayerController`), `PauseModalView` (`Time.timeScale` + music ducking), and `ResultModalView`. I also built a standalone sandbox loop inside `CombatHUDController` so I can test hits, Blight 100%, and Victory/Defeat transitions solo before Player and AI branches merge.
+- **What AI got wrong / missed:**
+  1. Returning from `Scene_Duel` via `Forge` or `Arenas` in `ResultModalView` always dropped back to `Panel_MainMenu` instead of opening the requested panel.
+  2. HP and Blight bars using `Image.Type.Filled` failed to crop cleanly without an assigned `Sprite` asset.
+  3. Generating UI scenes programmatically didn't persist serialized private fields unless components and `LocalizedText` properties were explicitly marked dirty (`SerializedObject` + `EditorUtility.SetDirty`).
+- **What I changed & verified:** I added `PendingMenuPanel` to `GameSessionState` and consumed it in `UINavigationController.Start()`, created a dedicated 4×4 `UI_White.png` Sprite asset for all `Filled` bars, and verified zero C# compiler errors (`0 error CS`) by running Unity `6000.6.7f1` batchmode to generate `Scene_MainMenu.unity`, `Scene_Duel.unity`, `Modal_Settings.prefab`, `UpgradeConfig.asset`, and `Opponent_01..08.asset`.
+
+### 4. Trilingual Localization (`KZ / RU / EN`) & Kazakh Typography (`LocalizationManager`, `LocalizedText`, `NotoSans`)
+- **My decision & step:** I structured all UI, arena, and opponent strings under clean semantic keys (`ui.*`, `arena.*`, `enemy.*`) in `Resources/Localization/ui_strings.json` so switching between `ҚАЗ`, `РУС`, and `ENG` inside `SettingsModalView` updates every active label immediately without reloading the scene.
+- **What AI got wrong:**
+  1. AI initially generated a `Dictionary<string, string>` schema for Unity's `JsonUtility`, which fails silently at runtime (`JsonUtility` cannot deserialize dictionaries).
+  2. Default TextMeshPro `LiberationSans SDF` is missing Kazakh Cyrillic glyphs (`Ә Ғ Қ Ң Ө Ұ Ү Һ І`), causing missing-character boxes `□`.
+  3. An initial font download URL returned an HTML 404 page instead of a valid `.ttf` font binary.
+- **What I changed & verified:** I refactored `ui_strings.json` to a `[Serializable]` `entries[]` array wrapper indexed into a runtime dictionary in `LocalizationManager.Awake()`, fetched verified `NotoSans-Regular.ttf` and `NotoSans-Bold.ttf` (`SIL OFL 1.1`), generated a Dynamic `NotoSans-Regular SDF` asset with embedded atlas & material sub-assets, and enabled `Auto Size` on button labels so longer Kazakh and Russian strings fit cleanly.
+
+### 5. Resilient Local Saves, Procedural CC0 Audio & AdMob Test Callbacks (`SaveManager`, `AudioManager`, `AdMobTestRewardedService`)
+- **My decision & step:** I designed the persistence, sound, and opt-in F2P flows: `SaveManager` stores gold, shards, unlocked opponents, Forge levels, language, and Music/SFX volumes/mutes in `Application.persistentDataPath/silent_blade_save.json`; `AudioManager` reacts to `CombatEvents` for UI clicks, upgrades, hits, blocks, Dark Strike, victory/defeat, and looping menu/duel tracks; and `AdMobTestRewardedService` wires `×2 Gold`, `Second Wind (+40% HP)`, and `Shard Chest (+5 Shards)` using Google's official Android test unit ID (`ca-app-pub-3940256099942544/5224354917`).
+- **What AI got wrong:** AI's initial save draft wrote directly over the save file with `File.WriteAllText` and trusted parsed values blindly, risking data loss or crashes if a save file is truncated or manually edited.
+- **What I changed & verified:** I implemented `.tmp` atomic writes with `.bak` automatic recovery and `Sanitize()` clamping in `SaveManager` (so missing or corrupted files safely fall back without crashing), synthesized 10 `CC0 1.0` 22050 Hz PCM WAV clips (`Music_Menu`, `Music_Duel`, 8 SFX), and enforced that `AdMobTestRewardedService` grants rewards strictly inside the `onRewardEarned` callback (never on button press or early close).
+
+### 6. Dark-Fantasy Visual Overhaul, Animated Main Menu, Interactive Forge & Mobile Ergonomics (`MenuEmberField`, `UIButtonJuice`, `FpsCounterOverlay`, `ForgeView`, `ArenaSelectView`, `Cinzel-Bold`)
+- **My decision & step:** After reviewing dark-fantasy main menu references, I selected the shattered golden eclipse / citadel art direction with the clean bottom dock, removed unnecessary subtitle/genre clutter from the Main Menu, added `Cinzel-Bold` display typography, designed live rising embers and ash (`MenuEmberField`) plus tactile press animations (`UIButtonJuice`), redesigned the `Forge` and `Arenas` screens with ornate 9-slice frames and icons (`UI_*.png`, `Icon_*.png`) plus more interactive forging feedback, rewrote all AI/technical placeholder copy in `ui_strings.json` (`kz`/`ru`/`en`) into natural player-facing wording, and added an optional FPS counter toggle inside `Modal_Settings` (`SaveData.showFps`, `FpsCounterOverlay`) for Android 30+ FPS checks.
+- **What AI got wrong / missed:**
+  1. Initial backgrounds (`1376×768`) and 2× PNG 9-slice sprites looked soft/pixelated on mobile viewports because `ImportSprite` capped textures below 4K and `Image.Type.Sliced` ran at default `pixelsPerUnitMultiplier = 1f`.
+  2. Default Main Menu and Duel touch buttons were too small for comfortable thumb taps on phones.
+  3. `FpsCounterOverlay` left an empty pill frame visible at the bottom of the screen when FPS display was toggled OFF because it only cleared the label text instead of hiding `backgroundImage` and `fpsLabel`.
+- **What I changed & verified:** I upscaled `BG_MainMenu.jpg` and `BG_SubMenu.jpg` to `2560×1440` (`Lanczos` + `UnsharpMask`), set `maxTextureSize = 4096` and `anisoLevel = 4` in `SilentBladeUISceneBuilder.ImportSprite`, added `pixelsPerUnitMultiplier = 2f` across all 14 `Image.Type.Sliced` panels/buttons in `SilentBladeUISceneBuilder` as well as `ArenaSelectView` and `ForgeView`, enlarged `TopBar`/`BottomDock` and `Scene_Duel` touch controls (`<`, `>`, `Block`, `Light`, `Heavy`, `Dark Strike`, `Pause`), and fixed `FpsCounterOverlay.RefreshVisibility()` to toggle both `backgroundImage.enabled` and `fpsLabel.gameObject.SetActive(visible)`.
+
+### 7. Curated CC0 OpenGameArt Audio Replacement (`Music_Menu.ogg`, `Music_Duel.ogg`, 8 SFX)
+- **My decision & step:** After listening to the initial procedural/synthesized WAV audio in Unity, I decided the synthetic clips sounded harsh and replaced all 10 tracks/SFX with curated, free `CC0 1.0` recordings from OpenGameArt.org (`ShadowTrait`, `HaelDB`, `StarNinjas / MedicineStorm`, `Hazmat Harry`), updating `README.md` with exact per-file attribution.
+- **What AI got wrong / missed:** `SilentBladeUISceneBuilder` originally loaded audio assets with hardcoded `.wav` paths, which missed `.ogg` music and sword-clash clips.
+- **What I changed & verified:** I removed the old synthetic `.wav` files, refactored `SilentBladeUISceneBuilder` to resolve clips via format-agnostic `LoadAudioClipByStem`, rebuilt scenes in Unity `6000.6.7f1`, and verified clean playback in Play Mode.
+
+### 8. Duel Playtest Fixes (`ResultModalView`, `CombatHUDController`, `BlightBar`, Execution Order)
+- **My decision & step:** While playtesting the full `Scene_MainMenu → Scene_Duel → Victory` flow in Unity, I identified three defects: (1) no Victory/Defeat modal or buttons appeared when enemy HP hit `0`, (2) the Blight gauge (`BlightBar`) rendered completely orange even at `0%`, and (3) startup order between localization, saves, and UI views needed explicit guarantees.
+- **What AI got wrong:**
+  1. `ResultModalView` subscribed to `CombatEvents.OnDuelFinished` inside `Awake()`, which Unity never runs on a modal initialized as `SetActive(false)`.
+  2. `BlightBar` used the orange `AccentEmber` color for its `trailColor`, making an empty `0%` gauge look full.
+- **What I changed & verified:** I removed `Awake`/`OnDestroy` subscription from `ResultModalView`, added `Show(bool victory)`, wired a serialized `resultModal` reference directly into `CombatHUDController.Configure(...)` and `HandleDuelFinished`, set `BlightBar`'s `trailColor` to transparent (`new Color(0, 0, 0, 0)`), and added `[DefaultExecutionOrder(-110)]` on `LocalizationManager` and `[DefaultExecutionOrder(-100)]` on `SaveManager`. Rebuilt scenes via `Silent Blade → Build UI Scenes & Data Assets` and verified working end-of-duel modals and HUD bars in Unity.
 
 ---
 

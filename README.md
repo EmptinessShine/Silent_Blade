@@ -19,15 +19,22 @@
 - `OpponentData` & `UpgradeConfig` (`ScriptableObject` in `Assets/_Game/Data/`): all opponent stats, AI FSM parameters, and Forge upgrade curves are data-driven.
 - `SaveManager`: local JSON persistence in `Application.persistentDataPath` with `.bak` backup and corruption fallback.
 - `AdMobTestRewardedService`: uses official Google AdMob Android Rewarded Test Unit ID (`ca-app-pub-3940256099942544/5224354917`), granting bonuses strictly inside the reward callback.
+- `LocalizationManager` (`Assets/_Game/Resources/Localization/ui_strings.json`): live `ҚАЗ / РУС / ENG` switching inside `Modal_Settings` with `NotoSans` (Latin + Cyrillic + Kazakh) and `Cinzel-Bold` display title typography.
+- `AudioManager`: event-driven menu/duel music and combat/UI SFX using curated `CC0 1.0` OpenGameArt clips.
+- `MenuEmberField`, `UIButtonJuice`, `FpsCounterOverlay`: animated fire/ash menu ambience, tactile button feedback, and a Settings-toggled FPS counter persisted via `SaveManager`.
 
 ## Project Structure (`Assets/_Game/`)
-- `Art/Fonts/` — UI fonts with full Cyrillic + Kazakh glyph coverage
+- `Art/Fonts/` & `Art/UI/` — `NotoSans` (Latin + Cyrillic + Kazakh) + `Cinzel-Bold` display typography, `2560×1440` key art backgrounds, crisp 2× 9-slice frames (`pixelsPerUnitMultiplier = 2f`), UI icons, and ember/ash sprites
 - `Audio/Music/` & `Audio/SFX/` — background loops and combat/UI sound effects
 - `Data/Opponents/` & `Data/Forge/` — `ScriptableObject` balance assets
 - `Prefabs/UI/` — shared UI prefabs (`Modal_Settings`)
 - `Resources/Localization/` — `ui_strings.json` (`kz`, `ru`, `en`)
 - `Scenes/` — `Scene_MainMenu.unity`, `Scene_Duel.unity`
 - `Scripts/` — `Core`, `Data`, `Localization`, `Save`, `Audio`, `Ads`, `UI`, `Editor`
+
+## Running & Rebuilding UI Scenes
+- Open the project in Unity `6000.6.7f1`, open `Assets/_Game/Scenes/Scene_MainMenu.unity`, and press **Play** (recommended Simulator / Game View resolution: `1920×1080` Landscape at `1x` scale).
+- If UI scripts, localization strings, or audio assets change, regenerate scenes/prefabs via **`Silent Blade → Build UI Scenes & Data Assets`**.
 
 ## Git Workflow
 - Work on feature branches (`chore/...`, `feat/...`) and merge into `main` via Pull Requests.
@@ -38,5 +45,12 @@
 |---|---|---|---|
 | `Assets/TextMesh Pro/Fonts/LiberationSans.ttf` | Font | Unity TMP Essential Resources | SIL OFL 1.1 |
 | `Assets/_Game/Art/Fonts/NotoSans-Regular.ttf`, `NotoSans-Bold.ttf` | Font (Latin + Cyrillic + Kazakh) | Google Noto Fonts (`notofonts`) | SIL OFL 1.1 |
-| `Assets/_Game/Audio/Music/Music_Menu.wav`, `Music_Duel.wav` | Looping background tracks (22050 Hz PCM WAV) | Procedural PCM synthesis (`Blade Studio`) | CC0 1.0 |
-| `Assets/_Game/Audio/SFX/SFX_*.wav` (8 clips) | UI & combat SFX (`Click`, `Upgrade`, `Hit_Light`, `Hit_Heavy`, `Block`, `DarkStrike`, `Victory`, `Defeat`) | Procedural PCM synthesis (`Blade Studio`) | CC0 1.0 |
+| `Assets/_Game/Art/Fonts/Cinzel-Bold.ttf` | Display title font (`SILENT BLADE`) | Google Fonts (`NDISCOVER/Cinzel`) | SIL OFL 1.1 |
+| `Assets/_Game/Art/UI/BG_MainMenu.jpg`, `BG_SubMenu.jpg` | Main Menu & Hub `2560×1440` 16:9 key art | AI-generated (`Blade Studio`) | CC0 / Project Asset |
+| `Assets/_Game/Art/UI/UI_*.png` (13 sprites) | 9-slice ornate buttons, cards, header/footer bars, pills, divider, vignette, fire/ash particles | Procedural Pillow synthesis (`Blade Studio`) | CC0 1.0 |
+| `Assets/_Game/Art/UI/Icon_*.png` (7 icons) | 256×256 vector-style UI icons (`Blade`, `Armor`, `Blight`, `Gold`, `Shard`, `Boss`, `Chest`) | Procedural Pillow synthesis (`Blade Studio`) | CC0 1.0 |
+| `Assets/_Game/Audio/Music/Music_Menu.ogg` | Menu dark ambient music (`the_ritual_0.ogg`) | ShadowTrait (`OpenGameArt.org`) | CC0 1.0 |
+| `Assets/_Game/Audio/Music/Music_Duel.ogg` | Combat battle music (`the_final_battle.ogg`) | OpenGameArt.org | CC0 1.0 |
+| `Assets/_Game/Audio/SFX/SFX_Click.wav`, `SFX_Upgrade.wav`, `SFX_DarkStrike.wav` | RPG interface, anvil ring, dark magic SFX | HaelDB — *RPG Sound Pack* (`OpenGameArt.org`) | CC0 1.0 |
+| `Assets/_Game/Audio/SFX/SFX_Hit_Light.ogg`, `SFX_Hit_Heavy.ogg`, `SFX_Block.ogg` | Sword swings and steel-on-steel clashes | StarNinjas / MedicineStorm (`OpenGameArt.org`) | CC0 1.0 |
+| `Assets/_Game/Audio/SFX/SFX_Victory.wav`, `SFX_Defeat.wav` | Chime & heavy impact gong (`bing1.wav`, `bong1.wav`) | Hazmat Harry — *Metal Impact Sounds* (`OpenGameArt.org`) | CC0 1.0 |
