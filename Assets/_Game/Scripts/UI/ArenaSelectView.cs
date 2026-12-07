@@ -21,6 +21,7 @@ namespace SilentBlade.UI
         {
             public Button button;
             public Image borderImage;
+            public GameObject bossIcon;
             public TMP_Text arenaLabel;
             public TMP_Text nameLabel;
             public TMP_Text statusLabel;
@@ -36,6 +37,9 @@ namespace SilentBlade.UI
         [SerializeField] private TMP_Text detailDescLabel;
         [SerializeField] private TMP_Text detailRewardLabel;
         [SerializeField] private Button btnStartDuel;
+        [SerializeField] private Sprite cardFrameSprite;
+        [SerializeField] private Sprite cardSelectedSprite;
+        [SerializeField] private Sprite cardBossSprite;
         [SerializeField] private string duelSceneName = "Scene_Duel";
 
         private int _activeAct = 1;
@@ -50,7 +54,10 @@ namespace SilentBlade.UI
             TMP_Text detailName,
             TMP_Text detailDesc,
             TMP_Text detailReward,
-            Button startDuel)
+            Button startDuel,
+            Sprite frameSprite = null,
+            Sprite selectedSprite = null,
+            Sprite bossSprite = null)
         {
             navigation = nav;
             btnBack = back;
@@ -61,6 +68,9 @@ namespace SilentBlade.UI
             detailDescLabel = detailDesc;
             detailRewardLabel = detailReward;
             btnStartDuel = startDuel;
+            cardFrameSprite = frameSprite;
+            cardSelectedSprite = selectedSprite;
+            cardBossSprite = bossSprite;
         }
 
         private void OnEnable()
@@ -131,6 +141,7 @@ namespace SilentBlade.UI
                     Refresh();
                 });
 
+                if (slot.bossIcon != null) slot.bossIcon.SetActive(opp.isBoss);
                 if (slot.arenaLabel != null) slot.arenaLabel.text = LocalizationManager.Instance.Get(opp.arenaKey);
                 if (slot.nameLabel != null)
                 {
@@ -146,16 +157,37 @@ namespace SilentBlade.UI
                         ? "ui.arenas.defeated"
                         : opp.id == unlocked ? "ui.arenas.next" : "ui.arenas.locked";
                     slot.statusLabel.text = LocalizationManager.Instance.Get(statusKey);
+                    slot.statusLabel.color = opp.id < unlocked
+                        ? new Color(0.42f, 0.84f, 0.52f, 1f)
+                        : opp.id == unlocked
+                            ? new Color(0.92f, 0.74f, 0.36f, 1f)
+                            : new Color(0.60f, 0.56f, 0.52f, 0.85f);
                 }
 
-                if (slot.rewardLabel != null) slot.rewardLabel.text = $"+{opp.goldReward} G / +{opp.shardReward} S";
+                if (slot.rewardLabel != null) slot.rewardLabel.text = $"+{opp.goldReward} G  ·  +{opp.shardReward} S";
+
                 if (slot.borderImage != null)
                 {
-                    slot.borderImage.color = opp.id == _selectedOpponentId
-                        ? new Color(0.90f, 0.72f, 0.36f, 1f)
-                        : opp.id <= unlocked
-                            ? new Color(0.55f, 0.43f, 0.27f, 0.85f)
-                            : new Color(0.23f, 0.21f, 0.25f, 0.7f);
+                    bool isSelected = opp.id == _selectedOpponentId;
+                    if (cardFrameSprite != null && cardSelectedSprite != null)
+                    {
+                        slot.borderImage.sprite = isSelected
+                            ? cardSelectedSprite
+                            : (opp.isBoss && cardBossSprite != null ? cardBossSprite : cardFrameSprite);
+                        slot.borderImage.type = Image.Type.Sliced;
+                        slot.borderImage.pixelsPerUnitMultiplier = 2f;
+                        slot.borderImage.color = opp.id <= unlocked
+                            ? Color.white
+                            : new Color(0.62f, 0.60f, 0.65f, 0.88f);
+                    }
+                    else
+                    {
+                        slot.borderImage.color = isSelected
+                            ? new Color(0.90f, 0.72f, 0.36f, 1f)
+                            : opp.id <= unlocked
+                                ? new Color(0.55f, 0.43f, 0.27f, 0.85f)
+                                : new Color(0.23f, 0.21f, 0.25f, 0.7f);
+                    }
                 }
             }
 
@@ -164,7 +196,7 @@ namespace SilentBlade.UI
             {
                 if (detailNameLabel != null)
                 {
-                    detailNameLabel.text = $"{LocalizationManager.Instance.Get(selected.nameKey)} · {LocalizationManager.Instance.Get(selected.arenaKey)}";
+                    detailNameLabel.text = $"{LocalizationManager.Instance.Get(selected.nameKey)}  ·  {LocalizationManager.Instance.Get(selected.arenaKey)}";
                 }
                 if (detailDescLabel != null) detailDescLabel.text = LocalizationManager.Instance.Get(selected.descriptionKey);
                 if (detailRewardLabel != null)
@@ -192,14 +224,14 @@ namespace SilentBlade.UI
             if (btnTabAct1 != null && btnTabAct1.targetGraphic != null)
             {
                 btnTabAct1.targetGraphic.color = _activeAct == 1
-                    ? new Color(0.72f, 0.16f, 0.18f, 1f)
-                    : new Color(0.14f, 0.12f, 0.17f, 1f);
+                    ? new Color(0.88f, 0.28f, 0.26f, 1f)
+                    : new Color(0.38f, 0.34f, 0.42f, 0.9f);
             }
             if (btnTabAct2 != null && btnTabAct2.targetGraphic != null)
             {
                 btnTabAct2.targetGraphic.color = _activeAct == 2
-                    ? new Color(0.72f, 0.16f, 0.18f, 1f)
-                    : new Color(0.14f, 0.12f, 0.17f, 1f);
+                    ? new Color(0.88f, 0.28f, 0.26f, 1f)
+                    : new Color(0.38f, 0.34f, 0.42f, 0.9f);
             }
         }
 

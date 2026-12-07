@@ -7,6 +7,7 @@ namespace SilentBlade.Localization
     /// <summary>
     /// Loads KZ/RU/EN UI strings from Resources/Localization/ui_strings.json and broadcasts language changes.
     /// </summary>
+    [DefaultExecutionOrder(-110)]
     public class LocalizationManager : MonoBehaviour
     {
         [Serializable]
