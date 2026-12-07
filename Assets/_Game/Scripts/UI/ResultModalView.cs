@@ -52,16 +52,6 @@ namespace SilentBlade.UI
             combatHud = hud;
         }
 
-        private void Awake()
-        {
-            CombatEvents.OnDuelFinished += HandleDuelFinished;
-        }
-
-        private void OnDestroy()
-        {
-            CombatEvents.OnDuelFinished -= HandleDuelFinished;
-        }
-
         private void OnEnable()
         {
             if (btnAdReward != null) btnAdReward.onClick.AddListener(HandleAdReward);
@@ -80,7 +70,7 @@ namespace SilentBlade.UI
             if (LocalizationManager.Instance != null) LocalizationManager.Instance.OnLanguageChanged -= OnLangChanged;
         }
 
-        private void HandleDuelFinished(bool victory)
+        public void Show(bool victory)
         {
             _isVictory = victory;
             OpponentData opp = GameSessionState.Instance != null ? GameSessionState.Instance.SelectedOpponent : null;

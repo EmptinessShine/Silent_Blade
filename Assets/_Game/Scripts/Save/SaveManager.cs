@@ -8,6 +8,7 @@ namespace SilentBlade.Save
     /// <summary>
     /// Local JSON persistence with atomic writes, backup (.bak), and safe fallback on corrupted files.
     /// </summary>
+    [DefaultExecutionOrder(-100)]
     public class SaveManager : MonoBehaviour
     {
         public static SaveManager Instance { get; private set; }
@@ -169,6 +170,13 @@ namespace SilentBlade.Save
             Data.sfxVolume = Mathf.Clamp01(sfxVol);
             Data.musicMuted = musicMuted;
             Data.sfxMuted = sfxMuted;
+            Save();
+            OnSaveChanged?.Invoke();
+        }
+
+        public void SetShowFpsCounter(bool enabled)
+        {
+            Data.showFpsCounter = enabled;
             Save();
             OnSaveChanged?.Invoke();
         }

@@ -22,5 +22,6 @@ namespace SilentBlade.Save
         public float sfxVolume = 0.85f;
         public bool musicMuted = false;
         public bool sfxMuted = false;
+        public bool showFpsCounter = false;
     }
 }

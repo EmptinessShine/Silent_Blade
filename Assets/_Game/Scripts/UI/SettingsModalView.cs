@@ -27,10 +27,15 @@ namespace SilentBlade.UI
         [SerializeField] private Button btnLangRu;
         [SerializeField] private Button btnLangEn;
 
+        [Header("Display Options")]
+        [SerializeField] private Button btnFpsToggle;
+        [SerializeField] private TMP_Text fpsToggleValueLabel;
+
         [Header("Footer & Privacy")]
         [SerializeField] private Button btnPrivacy;
         [SerializeField] private GameObject privacyDrawer;
         [SerializeField] private Button btnClose;
+        [SerializeField] private Button btnCloseX;
         [SerializeField] private string privacyPolicyUrl = "https://github.com/EmptinessShine/Silent_Blade#privacy";
 
         private bool _suppressSliderEvents;
@@ -47,7 +52,10 @@ namespace SilentBlade.UI
             Button langEn,
             Button privacy,
             GameObject privacyPanel,
-            Button close)
+            Button close,
+            Button closeX = null,
+            Button fpsToggle = null,
+            TMP_Text fpsValLabel = null)
         {
             sliderMusic = music;
             sliderSfx = sfx;
@@ -61,6 +69,9 @@ namespace SilentBlade.UI
             btnPrivacy = privacy;
             privacyDrawer = privacyPanel;
             btnClose = close;
+            btnCloseX = closeX;
+            btnFpsToggle = fpsToggle;
+            fpsToggleValueLabel = fpsValLabel;
         }
 
         private void OnEnable()
@@ -74,9 +85,12 @@ namespace SilentBlade.UI
             if (btnLangRu != null) btnLangRu.onClick.AddListener(() => SelectLanguage(LanguageCode.Ru));
             if (btnLangEn != null) btnLangEn.onClick.AddListener(() => SelectLanguage(LanguageCode.En));
 
+            if (btnFpsToggle != null) btnFpsToggle.onClick.AddListener(ToggleFpsCounter);
             if (btnPrivacy != null) btnPrivacy.onClick.AddListener(TogglePrivacyDrawer);
             if (btnClose != null) btnClose.onClick.AddListener(HandleClose);
+            if (btnCloseX != null) btnCloseX.onClick.AddListener(HandleClose);
 
+            if (LocalizationManager.Instance != null) LocalizationManager.Instance.OnLanguageChanged += OnLangChanged;
             SyncFromSave();
         }
 
@@ -91,9 +105,14 @@ namespace SilentBlade.UI
             if (btnLangRu != null) btnLangRu.onClick.RemoveAllListeners();
             if (btnLangEn != null) btnLangEn.onClick.RemoveAllListeners();
 
+            if (btnFpsToggle != null) btnFpsToggle.onClick.RemoveListener(ToggleFpsCounter);
             if (btnPrivacy != null) btnPrivacy.onClick.RemoveListener(TogglePrivacyDrawer);
             if (btnClose != null) btnClose.onClick.RemoveListener(HandleClose);
+            if (btnCloseX != null) btnCloseX.onClick.RemoveListener(HandleClose);
+            if (LocalizationManager.Instance != null) LocalizationManager.Instance.OnLanguageChanged -= OnLangChanged;
         }
+
+        private void OnLangChanged(LanguageCode _) => SyncFromSave();
 
         public void Open()
         {
@@ -132,6 +151,18 @@ namespace SilentBlade.UI
             HighlightLangButton(btnLangKz, active == LanguageCode.Kz);
             HighlightLangButton(btnLangRu, active == LanguageCode.Ru);
             HighlightLangButton(btnLangEn, active == LanguageCode.En);
+
+            if (btnFpsToggle != null)
+            {
+                HighlightLangButton(btnFpsToggle, d.showFpsCounter);
+            }
+            if (fpsToggleValueLabel != null)
+            {
+                string key = d.showFpsCounter ? "ui.common.on" : "ui.common.off";
+                fpsToggleValueLabel.text = LocalizationManager.Instance != null
+                    ? LocalizationManager.Instance.Get(key)
+                    : (d.showFpsCounter ? "ON" : "OFF");
+            }
         }
 
         private static void HighlightLangButton(Button btn, bool active)
@@ -185,6 +216,14 @@ namespace SilentBlade.UI
             if (SaveManager.Instance != null) SaveManager.Instance.SetLanguage(code);
             else if (LocalizationManager.Instance != null) LocalizationManager.Instance.SetLanguage(code);
 
+            CombatEvents.RaiseUiClick();
+            SyncFromSave();
+        }
+
+        private void ToggleFpsCounter()
+        {
+            if (SaveManager.Instance == null) return;
+            SaveManager.Instance.SetShowFpsCounter(!SaveManager.Instance.Data.showFpsCounter);
             CombatEvents.RaiseUiClick();
             SyncFromSave();
         }

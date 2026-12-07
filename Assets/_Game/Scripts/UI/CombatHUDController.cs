@@ -47,6 +47,7 @@ namespace SilentBlade.UI
 
         [Header("Modals")]
         [SerializeField] private PauseModalView pauseModal;
+        [SerializeField] private ResultModalView resultModal;
 
         public event Action OnMoveLeft;
         public event Action OnMoveRight;
@@ -71,7 +72,8 @@ namespace SilentBlade.UI
             TMP_Text timerTxt, Image[] pDots, Image[] eDots, Button pauseBtn,
             TMP_Text eNameTxt, TMP_Text arenaTxt, Image eHpFill, Image eHpTrail, TMP_Text eHpText, GameObject phase2Badge,
             Button leftBtn, Button rightBtn, Button blockBtn, Button lightBtn, Button heavyBtn, Button darkBtn,
-            PauseModalView pause)
+            PauseModalView pause,
+            ResultModalView result = null)
         {
             playerHpFill = pHpFill;
             playerHpTrail = pHpTrail;
@@ -95,6 +97,7 @@ namespace SilentBlade.UI
             btnHeavy = heavyBtn;
             btnDarkStrike = darkBtn;
             pauseModal = pause;
+            resultModal = result;
         }
 
         public void SetExternalCombatBound(bool bound) => _externalCombatBound = bound;
@@ -255,7 +258,14 @@ namespace SilentBlade.UI
             if (bossPhase2Badge != null) bossPhase2Badge.SetActive(phase >= 2);
         }
 
-        private void HandleDuelFinished(bool _) => _demoDuelEnded = true;
+        private void HandleDuelFinished(bool victory)
+        {
+            _demoDuelEnded = true;
+            if (resultModal != null)
+            {
+                resultModal.Show(victory);
+            }
+        }
 
         private void HandlePauseClicked()
         {

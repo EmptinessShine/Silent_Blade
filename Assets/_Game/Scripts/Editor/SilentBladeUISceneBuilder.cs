@@ -19,8 +19,8 @@ using UnityEngine.UI;
 namespace SilentBlade.Editor
 {
     /// <summary>
-    /// Generates TMP NotoSans SDF font, OpponentData/UpgradeConfig ScriptableObjects,
-    /// Modal_Settings prefab, Scene_MainMenu, and Scene_Duel for Silent Blade (Variant 2).
+    /// Generates crisp 2048px TMP SDF fonts, OpponentData/UpgradeConfig ScriptableObjects,
+    /// Modal_Settings prefab, Scene_MainMenu, and Scene_Duel for Silent Blade.
     /// </summary>
     public static class SilentBladeUISceneBuilder
     {
@@ -36,7 +36,32 @@ namespace SilentBlade.Editor
         private static readonly Color TextMuted = new Color(0.722f, 0.686f, 0.620f, 1f);
 
         private static TMP_FontAsset _font;
+        private static TMP_FontAsset _cinzelFont;
         private static Sprite _whiteSprite;
+
+        private static Sprite _bgMainMenu;
+        private static Sprite _bgSubMenu;
+        private static Sprite _btnStandardSprite;
+        private static Sprite _btnPrimarySprite;
+        private static Sprite _pillSprite;
+        private static Sprite _cardFrameSprite;
+        private static Sprite _cardSelectedSprite;
+        private static Sprite _cardBossSprite;
+        private static Sprite _headerBarSprite;
+        private static Sprite _footerBarSprite;
+        private static Sprite _dividerSprite;
+        private static Sprite _vignetteSprite;
+        private static Sprite _emberSprite;
+        private static Sprite _ashSprite;
+        private static Sprite _fireGlowSprite;
+
+        private static Sprite _iconBlade;
+        private static Sprite _iconArmor;
+        private static Sprite _iconBlight;
+        private static Sprite _iconGold;
+        private static Sprite _iconShard;
+        private static Sprite _iconBoss;
+        private static Sprite _iconChest;
 
         public static void BuildAllBatch()
         {
@@ -48,7 +73,9 @@ namespace SilentBlade.Editor
         {
             EnsureDirectories();
             _whiteSprite = EnsureWhiteSprite();
+            LoadMenuArtSprites();
             _font = EnsureNotoFontAsset();
+            _cinzelFont = EnsureCinzelFontAsset();
 
             List<OpponentData> opponents = CreateOpponentAssets();
             UpgradeConfig upgradeConfig = CreateUpgradeConfigAsset();
@@ -60,7 +87,7 @@ namespace SilentBlade.Editor
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("[SilentBladeUISceneBuilder] Successfully built TMP font, Data Assets, Prefab, and both scenes.");
+            Debug.Log("[SilentBladeUISceneBuilder] Successfully built crisp TMP fonts, Data Assets, Prefab, and both scenes.");
         }
 
         private static void EnsureDirectories()
@@ -69,6 +96,7 @@ namespace SilentBlade.Editor
             {
                 "Assets/_Game/Art",
                 "Assets/_Game/Art/Fonts",
+                "Assets/_Game/Art/UI",
                 "Assets/_Game/Data/Opponents",
                 "Assets/_Game/Data/Forge",
                 "Assets/_Game/Prefabs/UI",
@@ -84,6 +112,96 @@ namespace SilentBlade.Editor
             AssetDatabase.Refresh();
         }
 
+        private static void LoadMenuArtSprites()
+        {
+            _bgMainMenu = ImportSprite("Assets/_Game/Art/UI/BG_MainMenu.jpg", null, false);
+            _bgSubMenu = ImportSprite("Assets/_Game/Art/UI/BG_SubMenu.jpg", null, false);
+
+            _btnStandardSprite = ImportSprite("Assets/_Game/Art/UI/UI_Btn_Standard.png", new Vector4(68, 48, 68, 48));
+            _btnPrimarySprite = ImportSprite("Assets/_Game/Art/UI/UI_Btn_Primary.png", new Vector4(80, 56, 80, 56));
+            _pillSprite = ImportSprite("Assets/_Game/Art/UI/UI_Pill_Currency.png", new Vector4(48, 36, 48, 36));
+            _cardFrameSprite = ImportSprite("Assets/_Game/Art/UI/UI_Card_Frame.png", new Vector4(48, 48, 48, 48));
+            _cardSelectedSprite = ImportSprite("Assets/_Game/Art/UI/UI_Card_Selected.png", new Vector4(48, 48, 48, 48));
+            _cardBossSprite = ImportSprite("Assets/_Game/Art/UI/UI_Card_Boss.png", new Vector4(48, 48, 48, 48));
+            _headerBarSprite = ImportSprite("Assets/_Game/Art/UI/UI_Header_Bar.png", new Vector4(48, 24, 48, 24));
+            _footerBarSprite = ImportSprite("Assets/_Game/Art/UI/UI_Footer_Bar.png", new Vector4(48, 32, 48, 32));
+
+            _dividerSprite = ImportSprite("Assets/_Game/Art/UI/UI_Logo_Divider.png");
+            _vignetteSprite = ImportSprite("Assets/_Game/Art/UI/UI_Vignette_Overlay.png");
+            _emberSprite = ImportSprite("Assets/_Game/Art/UI/UI_Ember_Glow.png");
+            _ashSprite = ImportSprite("Assets/_Game/Art/UI/UI_Ash_Flake.png");
+            _fireGlowSprite = ImportSprite("Assets/_Game/Art/UI/UI_Fire_Glow.png");
+
+            _iconBlade = ImportSprite("Assets/_Game/Art/UI/Icon_Blade.png");
+            _iconArmor = ImportSprite("Assets/_Game/Art/UI/Icon_Armor.png");
+            _iconBlight = ImportSprite("Assets/_Game/Art/UI/Icon_Blight.png");
+            _iconGold = ImportSprite("Assets/_Game/Art/UI/Icon_Gold.png");
+            _iconShard = ImportSprite("Assets/_Game/Art/UI/Icon_Shard.png");
+            _iconBoss = ImportSprite("Assets/_Game/Art/UI/Icon_Boss.png");
+            _iconChest = ImportSprite("Assets/_Game/Art/UI/Icon_Chest.png");
+        }
+
+        private static Sprite ImportSprite(string assetPath, Vector4? border = null, bool uncompressed = true)
+        {
+            if (!File.Exists(assetPath)) return null;
+            AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceSynchronousImport);
+            TextureImporter importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+            if (importer != null)
+            {
+                bool dirty = false;
+                if (importer.textureType != TextureImporterType.Sprite)
+                {
+                    importer.textureType = TextureImporterType.Sprite;
+                    dirty = true;
+                }
+                if (importer.spriteImportMode != SpriteImportMode.Single)
+                {
+                    importer.spriteImportMode = SpriteImportMode.Single;
+                    dirty = true;
+                }
+                if (importer.npotScale != TextureImporterNPOTScale.None)
+                {
+                    importer.npotScale = TextureImporterNPOTScale.None;
+                    dirty = true;
+                }
+                if (importer.mipmapEnabled)
+                {
+                    importer.mipmapEnabled = false;
+                    dirty = true;
+                }
+                if (importer.filterMode != FilterMode.Bilinear)
+                {
+                    importer.filterMode = FilterMode.Bilinear;
+                    dirty = true;
+                }
+                if (importer.anisoLevel < 4)
+                {
+                    importer.anisoLevel = 4;
+                    dirty = true;
+                }
+                if (importer.maxTextureSize < 4096)
+                {
+                    importer.maxTextureSize = 4096;
+                    dirty = true;
+                }
+                TextureImporterCompression targetComp = uncompressed
+                    ? TextureImporterCompression.Uncompressed
+                    : TextureImporterCompression.CompressedHQ;
+                if (importer.textureCompression != targetComp)
+                {
+                    importer.textureCompression = targetComp;
+                    dirty = true;
+                }
+                if (border.HasValue && importer.spriteBorder != border.Value)
+                {
+                    importer.spriteBorder = border.Value;
+                    dirty = true;
+                }
+                if (dirty) importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Sprite>(assetPath);
+        }
+
         private static Sprite EnsureWhiteSprite()
         {
             const string spritePath = "Assets/_Game/Art/UI_White.png";
@@ -96,25 +214,16 @@ namespace SilentBlade.Editor
                 tex.Apply();
                 File.WriteAllBytes(spritePath, tex.EncodeToPNG());
                 Object.DestroyImmediate(tex);
-                AssetDatabase.ImportAsset(spritePath, ImportAssetOptions.ForceUpdate);
             }
-
-            TextureImporter importer = AssetImporter.GetAtPath(spritePath) as TextureImporter;
-            if (importer != null && importer.textureType != TextureImporterType.Sprite)
-            {
-                importer.textureType = TextureImporterType.Sprite;
-                importer.spriteImportMode = SpriteImportMode.Single;
-                importer.SaveAndReimport();
-            }
-
-            return AssetDatabase.LoadAssetAtPath<Sprite>(spritePath);
+            return ImportSprite(spritePath);
         }
 
         private static TMP_FontAsset EnsureNotoFontAsset()
         {
             const string sdfPath = "Assets/_Game/Art/Fonts/NotoSans-Regular SDF.asset";
             TMP_FontAsset existing = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(sdfPath);
-            if (existing != null) return existing;
+            if (existing != null && existing.atlasWidth >= 2048) return existing;
+            if (existing != null) AssetDatabase.DeleteAsset(sdfPath);
 
             Font sourceFont = AssetDatabase.LoadAssetAtPath<Font>("Assets/_Game/Art/Fonts/NotoSans-Regular.ttf");
             if (sourceFont == null)
@@ -124,7 +233,7 @@ namespace SilentBlade.Editor
             }
 
             TMP_FontAsset fontAsset = TMP_FontAsset.CreateFontAsset(
-                sourceFont, 64, 6, GlyphRenderMode.SDFAA, 1024, 1024, AtlasPopulationMode.Dynamic);
+                sourceFont, 90, 9, GlyphRenderMode.SDFAA, 2048, 2048, AtlasPopulationMode.Dynamic);
             fontAsset.name = "NotoSans-Regular SDF";
 
             AssetDatabase.CreateAsset(fontAsset, sdfPath);
@@ -136,6 +245,35 @@ namespace SilentBlade.Editor
             if (fontAsset.atlasTexture != null)
             {
                 fontAsset.atlasTexture.name = "NotoSans-Regular SDF Atlas";
+                AssetDatabase.AddObjectToAsset(fontAsset.atlasTexture, sdfPath);
+            }
+            AssetDatabase.SaveAssets();
+            return fontAsset;
+        }
+
+        private static TMP_FontAsset EnsureCinzelFontAsset()
+        {
+            const string sdfPath = "Assets/_Game/Art/Fonts/Cinzel-Bold SDF.asset";
+            TMP_FontAsset existing = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(sdfPath);
+            if (existing != null && existing.atlasWidth >= 2048) return existing;
+            if (existing != null) AssetDatabase.DeleteAsset(sdfPath);
+
+            Font sourceFont = AssetDatabase.LoadAssetAtPath<Font>("Assets/_Game/Art/Fonts/Cinzel-Bold.ttf");
+            if (sourceFont == null) return _font;
+
+            TMP_FontAsset fontAsset = TMP_FontAsset.CreateFontAsset(
+                sourceFont, 96, 9, GlyphRenderMode.SDFAA, 2048, 2048, AtlasPopulationMode.Dynamic);
+            fontAsset.name = "Cinzel-Bold SDF";
+
+            AssetDatabase.CreateAsset(fontAsset, sdfPath);
+            if (fontAsset.material != null)
+            {
+                fontAsset.material.name = "Cinzel-Bold SDF Material";
+                AssetDatabase.AddObjectToAsset(fontAsset.material, sdfPath);
+            }
+            if (fontAsset.atlasTexture != null)
+            {
+                fontAsset.atlasTexture.name = "Cinzel-Bold SDF Atlas";
                 AssetDatabase.AddObjectToAsset(fontAsset.atlasTexture, sdfPath);
             }
             AssetDatabase.SaveAssets();
@@ -203,45 +341,53 @@ namespace SilentBlade.Editor
             GameObject root = CreatePanel("Modal_Settings", null, new Color(0f, 0f, 0f, 0.78f));
             StretchFull(root.GetComponent<RectTransform>());
 
-            GameObject box = CreatePanel("DialogBox", root.transform, BgPanel);
-            RectTransform boxRt = box.GetComponent<RectTransform>();
-            SetAnchoredSize(boxRt, 760, 620);
-            AddOutline(box, BorderBronze, 2f);
+            GameObject box = CreatePanel("DialogBox", root.transform, _cardFrameSprite != null ? Color.white : BgPanel);
+            Image boxImg = box.GetComponent<Image>();
+            if (_cardFrameSprite != null)
+            {
+                boxImg.sprite = _cardFrameSprite;
+                boxImg.type = Image.Type.Sliced;
+                boxImg.pixelsPerUnitMultiplier = 2f;
+            }
+            else
+            {
+                AddOutline(box, BorderBronze, 2f);
+            }
+            SetAnchoredSize(box.GetComponent<RectTransform>(), 780, 690);
 
-            // Header
             TMP_Text title = CreateText("Title", box.transform, "НАСТРОЙКИ", 34, FontStyles.Bold, TextParchment, TextAlignmentOptions.Left, "ui.settings.title");
-            SetRect(title.rectTransform, 0, 1, 0, 1, new Vector2(32, -26), new Vector2(460, -78));
+            SetRect(title.rectTransform, 0, 1, 0, 1, new Vector2(36, -80), new Vector2(460, -26));
 
-            Button btnCloseX = CreateButton("Btn_CloseX", box.transform, "X", BgDark, TextMuted, 22, out _);
-            SetRect(btnCloseX.GetComponent<RectTransform>(), 1, 1, 1, 1, new Vector2(-76, -26), new Vector2(-28, -74));
+            Button btnCloseX = CreateStyledButton("Btn_CloseX", box.transform, "X", _pillSprite, BgDark, TextMuted, 22, out _);
+            SetRect(btnCloseX.GetComponent<RectTransform>(), 1, 1, 1, 1, new Vector2(-84, -76), new Vector2(-32, -26));
 
             // Music Slider Row
             TMP_Text musicLbl = CreateText("MusicLabel", box.transform, "Музыка", 24, FontStyles.Bold, TextParchment, TextAlignmentOptions.Left, "ui.settings.music");
-            SetRect(musicLbl.rectTransform, 0, 1, 0, 1, new Vector2(32, -100), new Vector2(450, -134));
+            SetRect(musicLbl.rectTransform, 0, 1, 0, 1, new Vector2(36, -134), new Vector2(450, -98));
             TMP_Text musicVal = CreateText("MusicValue", box.transform, "70%", 22, FontStyles.Normal, TextMuted, TextAlignmentOptions.Right);
-            SetRect(musicVal.rectTransform, 1, 1, 1, 1, new Vector2(-130, -100), new Vector2(-32, -134));
-            Button btnMusicMute = CreateButton("Btn_MusicMute", box.transform, "M", BgDark, TextParchment, 20, out _);
-            SetRect(btnMusicMute.GetComponent<RectTransform>(), 0, 1, 0, 1, new Vector2(32, -142), new Vector2(88, -186));
+            SetRect(musicVal.rectTransform, 1, 1, 1, 1, new Vector2(-130, -134), new Vector2(-36, -98));
+            Button btnMusicMute = CreateStyledButton("Btn_MusicMute", box.transform, "M", _pillSprite, BgDark, TextParchment, 20, out _);
+            SetRect(btnMusicMute.GetComponent<RectTransform>(), 0, 1, 0, 1, new Vector2(36, -188), new Vector2(96, -142));
             Slider sliderMusic = CreateSlider("Slider_Music", box.transform);
-            SetRect(sliderMusic.GetComponent<RectTransform>(), 0, 1, 1, 1, new Vector2(104, -148), new Vector2(-32, -180));
+            SetRect(sliderMusic.GetComponent<RectTransform>(), 0, 1, 1, 1, new Vector2(114, -182), new Vector2(-36, -148));
 
             // SFX Slider Row
             TMP_Text sfxLbl = CreateText("SfxLabel", box.transform, "Звуковые эффекты (SFX)", 24, FontStyles.Bold, TextParchment, TextAlignmentOptions.Left, "ui.settings.sfx");
-            SetRect(sfxLbl.rectTransform, 0, 1, 0, 1, new Vector2(32, -210), new Vector2(520, -244));
+            SetRect(sfxLbl.rectTransform, 0, 1, 0, 1, new Vector2(36, -242), new Vector2(520, -206));
             TMP_Text sfxVal = CreateText("SfxValue", box.transform, "85%", 22, FontStyles.Normal, TextMuted, TextAlignmentOptions.Right);
-            SetRect(sfxVal.rectTransform, 1, 1, 1, 1, new Vector2(-130, -210), new Vector2(-32, -244));
-            Button btnSfxMute = CreateButton("Btn_SfxMute", box.transform, "S", BgDark, TextParchment, 20, out _);
-            SetRect(btnSfxMute.GetComponent<RectTransform>(), 0, 1, 0, 1, new Vector2(32, -252), new Vector2(88, -296));
+            SetRect(sfxVal.rectTransform, 1, 1, 1, 1, new Vector2(-130, -242), new Vector2(-36, -206));
+            Button btnSfxMute = CreateStyledButton("Btn_SfxMute", box.transform, "S", _pillSprite, BgDark, TextParchment, 20, out _);
+            SetRect(btnSfxMute.GetComponent<RectTransform>(), 0, 1, 0, 1, new Vector2(36, -296), new Vector2(96, -250));
             Slider sliderSfx = CreateSlider("Slider_Sfx", box.transform);
-            SetRect(sliderSfx.GetComponent<RectTransform>(), 0, 1, 1, 1, new Vector2(104, -258), new Vector2(-32, -290));
+            SetRect(sliderSfx.GetComponent<RectTransform>(), 0, 1, 1, 1, new Vector2(114, -290), new Vector2(-36, -256));
 
             // Language Row (KZ / RU / EN)
             TMP_Text langLbl = CreateText("LangLabel", box.transform, "Язык интерфейса", 24, FontStyles.Bold, TextParchment, TextAlignmentOptions.Left, "ui.settings.language");
-            SetRect(langLbl.rectTransform, 0, 1, 0, 1, new Vector2(32, -326), new Vector2(520, -360));
+            SetRect(langLbl.rectTransform, 0, 1, 0, 1, new Vector2(36, -356), new Vector2(520, -320));
 
             GameObject langRow = new GameObject("LanguageButtons", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             langRow.transform.SetParent(box.transform, false);
-            SetRect(langRow.GetComponent<RectTransform>(), 0, 1, 1, 1, new Vector2(32, -370), new Vector2(-32, -430));
+            SetRect(langRow.GetComponent<RectTransform>(), 0, 1, 1, 1, new Vector2(36, -424), new Vector2(-36, -366));
             HorizontalLayoutGroup hlg = langRow.GetComponent<HorizontalLayoutGroup>();
             hlg.spacing = 16;
             hlg.childControlWidth = true;
@@ -249,30 +395,35 @@ namespace SilentBlade.Editor
             hlg.childForceExpandWidth = true;
             hlg.childForceExpandHeight = true;
 
-            Button btnKz = CreateButton("Btn_Lang_KZ", langRow.transform, "ҚАЗ", BgDark, TextParchment, 24, out _);
-            Button btnRu = CreateButton("Btn_Lang_RU", langRow.transform, "РУС", AccentCrimson, TextParchment, 24, out _);
-            Button btnEn = CreateButton("Btn_Lang_EN", langRow.transform, "ENG", BgDark, TextParchment, 24, out _);
+            Button btnKz = CreateStyledButton("Btn_Lang_KZ", langRow.transform, "ҚАЗ", _pillSprite, BgDark, TextParchment, 24, out _);
+            Button btnRu = CreateStyledButton("Btn_Lang_RU", langRow.transform, "РУС", _pillSprite, AccentCrimson, TextParchment, 24, out _);
+            Button btnEn = CreateStyledButton("Btn_Lang_EN", langRow.transform, "ENG", _pillSprite, BgDark, TextParchment, 24, out _);
+
+            // FPS Counter Toggle Row
+            TMP_Text fpsLbl = CreateText("FpsLabel", box.transform, "Счётчик FPS", 24, FontStyles.Bold, TextParchment, TextAlignmentOptions.Left, "ui.settings.fps_counter");
+            SetRect(fpsLbl.rectTransform, 0, 1, 0.65f, 1, new Vector2(36, -496), new Vector2(0, -446));
+
+            Button btnFpsToggle = CreateStyledButton("Btn_FpsToggle", box.transform, "ВЫКЛ", _pillSprite, BgDark, TextParchment, 22, out TMP_Text fpsValTxt);
+            SetRect(btnFpsToggle.GetComponent<RectTransform>(), 1, 1, 1, 1, new Vector2(-216, -498), new Vector2(-36, -444));
 
             // Privacy Drawer
             GameObject privacyDrawer = CreatePanel("PrivacyDrawer", box.transform, BgDark);
-            SetRect(privacyDrawer.GetComponent<RectTransform>(), 0, 0, 1, 0, new Vector2(32, 92), new Vector2(-32, 168));
-            TMP_Text privacyText = CreateText("PrivacyText", privacyDrawer.transform, "Silent Blade stores progress locally.", 18, FontStyles.Normal, TextMuted, TextAlignmentOptions.MidlineLeft, "ui.settings.privacy_note");
+            SetRect(privacyDrawer.GetComponent<RectTransform>(), 0, 0, 1, 0, new Vector2(36, 94), new Vector2(-36, 174));
+            TMP_Text privacyText = CreateText("PrivacyText", privacyDrawer.transform, "Прогресс и настройки хранятся локально.", 18, FontStyles.Normal, TextMuted, TextAlignmentOptions.MidlineLeft, "ui.settings.privacy_note");
             StretchFull(privacyText.rectTransform, 14);
             privacyDrawer.SetActive(false);
 
             // Footer
-            Button btnPrivacy = CreateButton("Btn_Privacy", box.transform, "Privacy Policy", BgDark, AccentEmber, 20, out TMP_Text privacyBtnTxt);
+            Button btnPrivacy = CreateStyledButton("Btn_Privacy", box.transform, "Privacy Policy", _pillSprite, BgDark, AccentEmber, 20, out TMP_Text privacyBtnTxt);
             SetLocalizedKey(privacyBtnTxt, "ui.settings.privacy");
-            SetRect(btnPrivacy.GetComponent<RectTransform>(), 0, 0, 0, 0, new Vector2(32, 24), new Vector2(270, 76));
+            SetRect(btnPrivacy.GetComponent<RectTransform>(), 0, 0, 0, 0, new Vector2(36, 26), new Vector2(276, 78));
 
-            Button btnClose = CreateButton("Btn_Close", box.transform, "Закрыть", BgObsidian, TextParchment, 22, out TMP_Text closeTxt);
+            Button btnClose = CreateStyledButton("Btn_Close", box.transform, "Закрыть", _btnStandardSprite, BgObsidian, TextParchment, 22, out TMP_Text closeTxt);
             SetLocalizedKey(closeTxt, "ui.common.close");
-            AddOutline(btnClose.gameObject, BorderBronze, 1.5f);
-            SetRect(btnClose.GetComponent<RectTransform>(), 1, 0, 1, 0, new Vector2(-232, 24), new Vector2(-32, 76));
+            SetRect(btnClose.GetComponent<RectTransform>(), 1, 0, 1, 0, new Vector2(-236, 26), new Vector2(-36, 78));
 
             SettingsModalView modal = root.AddComponent<SettingsModalView>();
-            modal.Configure(sliderMusic, sliderSfx, btnMusicMute, btnSfxMute, musicVal, sfxVal, btnKz, btnRu, btnEn, btnPrivacy, privacyDrawer, btnClose);
-            btnCloseX.onClick.AddListener(modal.Close);
+            modal.Configure(sliderMusic, sliderSfx, btnMusicMute, btnSfxMute, musicVal, sfxVal, btnKz, btnRu, btnEn, btnPrivacy, privacyDrawer, btnClose, btnCloseX, btnFpsToggle, fpsValTxt);
             EditorUtility.SetDirty(modal);
             root.SetActive(false);
 
@@ -290,18 +441,19 @@ namespace SilentBlade.Editor
             GameObject managers = new GameObject("GameManagers");
             managers.AddComponent<LocalizationManager>();
             managers.AddComponent<SaveManager>();
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
             AudioManager audioMgr = managers.AddComponent<AudioManager>();
             audioMgr.SetClips(
-                AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Game/Audio/Music/Music_Menu.wav"),
-                AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Game/Audio/Music/Music_Duel.wav"),
-                AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Game/Audio/SFX/SFX_Click.wav"),
-                AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Game/Audio/SFX/SFX_Upgrade.wav"),
-                AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Game/Audio/SFX/SFX_Hit_Light.wav"),
-                AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Game/Audio/SFX/SFX_Hit_Heavy.wav"),
-                AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Game/Audio/SFX/SFX_Block.wav"),
-                AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Game/Audio/SFX/SFX_DarkStrike.wav"),
-                AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Game/Audio/SFX/SFX_Victory.wav"),
-                AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Game/Audio/SFX/SFX_Defeat.wav"));
+                LoadAudioClipByStem("Assets/_Game/Audio/Music", "Music_Menu"),
+                LoadAudioClipByStem("Assets/_Game/Audio/Music", "Music_Duel"),
+                LoadAudioClipByStem("Assets/_Game/Audio/SFX", "SFX_Click"),
+                LoadAudioClipByStem("Assets/_Game/Audio/SFX", "SFX_Upgrade"),
+                LoadAudioClipByStem("Assets/_Game/Audio/SFX", "SFX_Hit_Light"),
+                LoadAudioClipByStem("Assets/_Game/Audio/SFX", "SFX_Hit_Heavy"),
+                LoadAudioClipByStem("Assets/_Game/Audio/SFX", "SFX_Block"),
+                LoadAudioClipByStem("Assets/_Game/Audio/SFX", "SFX_DarkStrike"),
+                LoadAudioClipByStem("Assets/_Game/Audio/SFX", "SFX_Victory"),
+                LoadAudioClipByStem("Assets/_Game/Audio/SFX", "SFX_Defeat"));
             EditorUtility.SetDirty(audioMgr);
 
             managers.AddComponent<AdMobTestRewardedService>();
@@ -311,92 +463,175 @@ namespace SilentBlade.Editor
 
             // Canvas_Menu
             GameObject canvasGo = CreateLandscapeCanvas("Canvas_Menu");
+
+            // Full-bleed Key Art Backdrop (Option 3: Shattered Golden Eclipse) + Breathing Animation
+            RectTransform bgRt = null;
+            if (_bgMainMenu != null)
+            {
+                GameObject bgGo = CreateBackdropImage("BG_MainMenu", canvasGo.transform, _bgMainMenu, Color.white);
+                bgGo.GetComponent<Image>().raycastTarget = false;
+                bgRt = bgGo.GetComponent<RectTransform>();
+            }
+
+            Image fireGlowImg = null;
+            if (_fireGlowSprite != null)
+            {
+                GameObject fireGo = CreatePanel("FireGlowOverlay", canvasGo.transform, new Color(1f, 0.55f, 0.22f, 0.48f));
+                fireGlowImg = fireGo.GetComponent<Image>();
+                fireGlowImg.sprite = _fireGlowSprite;
+                fireGlowImg.raycastTarget = false;
+                SetRect(fireGo.GetComponent<RectTransform>(), 0f, 0f, 1f, 0.55f, Vector2.zero, Vector2.zero);
+            }
+
+            if (_vignetteSprite != null)
+            {
+                GameObject vigGo = CreatePanel("VignetteOverlay", canvasGo.transform, Color.white);
+                Image vigImg = vigGo.GetComponent<Image>();
+                vigImg.sprite = _vignetteSprite;
+                vigImg.raycastTarget = false;
+                StretchFull(vigGo.GetComponent<RectTransform>());
+            }
+
+            if (_emberSprite != null)
+            {
+                GameObject emberGo = new GameObject("MenuEmberField", typeof(RectTransform), typeof(MenuEmberField));
+                emberGo.transform.SetParent(canvasGo.transform, false);
+                StretchFull(emberGo.GetComponent<RectTransform>());
+                MenuEmberField emberField = emberGo.GetComponent<MenuEmberField>();
+                emberField.Configure(_emberSprite, _ashSprite, fireGlowImg, bgRt, 34, 22);
+                EditorUtility.SetDirty(emberField);
+            }
+
             GameObject safeArea = CreateSafeAreaPanel(canvasGo.transform);
 
-            // --- PANEL 1: MAIN MENU (Variant 2 Bottom Dock, NO Language Switcher Here) ---
+            // --- PANEL 1: MAIN MENU (Variant 2 Bottom Dock, NO Language Bar, NO Tagline Clutter) ---
             GameObject panelMain = CreatePanel("Panel_MainMenu", safeArea.transform, new Color(0, 0, 0, 0));
+            panelMain.GetComponent<Image>().raycastTarget = false;
             StretchFull(panelMain.GetComponent<RectTransform>());
 
-            // TopBar (Gold + Shards Left, Quick Mute ONLY Right)
-            GameObject goldPill = CreateCurrencyPill("GoldPill", panelMain.transform, "ui.currency.gold", "Золото", AccentGold, out TMP_Text mainGoldVal);
-            SetRect(goldPill.GetComponent<RectTransform>(), 0, 1, 0, 1, new Vector2(24, -20), new Vector2(240, -72));
+            GameObject goldPill = CreateCurrencyPill("GoldPill", panelMain.transform, "ui.currency.gold", "Золото", AccentGold, _iconGold, out TMP_Text mainGoldVal);
+            SetRect(goldPill.GetComponent<RectTransform>(), 0, 1, 0, 1, new Vector2(24, -90), new Vector2(304, -20));
 
-            GameObject shardPill = CreateCurrencyPill("ShardPill", panelMain.transform, "ui.currency.shards", "Осколки", AccentEmber, out TMP_Text mainShardVal);
-            SetRect(shardPill.GetComponent<RectTransform>(), 0, 1, 0, 1, new Vector2(256, -20), new Vector2(476, -72));
+            GameObject shardPill = CreateCurrencyPill("ShardPill", panelMain.transform, "ui.currency.shards", "Осколки", AccentEmber, _iconShard, out TMP_Text mainShardVal);
+            SetRect(shardPill.GetComponent<RectTransform>(), 0, 1, 0, 1, new Vector2(320, -90), new Vector2(604, -20));
 
-            Button btnQuickMute = CreateButton("Btn_QuickMute", panelMain.transform, "Звук", BgObsidian, TextParchment, 22, out TMP_Text quickMuteTxt);
-            AddOutline(btnQuickMute.gameObject, BorderBronze, 1.5f);
-            SetRect(btnQuickMute.GetComponent<RectTransform>(), 1, 1, 1, 1, new Vector2(-200, -20), new Vector2(-24, -72));
+            Button btnQuickMute = CreateStyledButton("Btn_QuickMute", panelMain.transform, "Звук", _pillSprite, BgObsidian, TextParchment, 25, out TMP_Text quickMuteTxt);
+            SetRect(btnQuickMute.GetComponent<RectTransform>(), 1, 1, 1, 1, new Vector2(-244, -90), new Vector2(-24, -20));
 
-            // Center Title Block
-            TMP_Text tagline = CreateText("Tagline", panelMain.transform, "2D-ДУЭЛЬ · ТЁМНОЕ ФЭНТЕЗИ", 22, FontStyles.Bold, BorderBronze, TextAlignmentOptions.Center, "ui.menu.tagline");
-            SetRect(tagline.rectTransform, 0.5f, 0.5f, 0.5f, 0.5f, new Vector2(-460, 180), new Vector2(460, 215));
+            // Center Title Block (Clean: Title + Divider + Subtitle ONLY)
+            TMP_Text gameTitle = CreateText("GameTitle", panelMain.transform, "SILENT BLADE", 96, FontStyles.Bold, TextParchment, TextAlignmentOptions.Center, "ui.menu.title");
+            if (_cinzelFont != null) gameTitle.font = _cinzelFont;
+            gameTitle.characterSpacing = 14f;
+            gameTitle.enableVertexGradient = true;
+            gameTitle.colorGradient = new VertexGradient(
+                new Color(0.97f, 0.91f, 0.75f, 1f),
+                new Color(0.97f, 0.91f, 0.75f, 1f),
+                new Color(0.76f, 0.58f, 0.34f, 1f),
+                new Color(0.76f, 0.58f, 0.34f, 1f));
+            Shadow titleShadow = gameTitle.gameObject.AddComponent<Shadow>();
+            titleShadow.effectColor = new Color(0f, 0f, 0f, 0.88f);
+            titleShadow.effectDistance = new Vector2(0f, -4f);
+            SetRect(gameTitle.rectTransform, 0.5f, 0.5f, 0.5f, 0.5f, new Vector2(-640, 162), new Vector2(640, 278));
 
-            TMP_Text gameTitle = CreateText("GameTitle", panelMain.transform, "══ SILENT BLADE ══", 78, FontStyles.Bold, TextParchment, TextAlignmentOptions.Center, "ui.menu.title");
-            SetRect(gameTitle.rectTransform, 0.5f, 0.5f, 0.5f, 0.5f, new Vector2(-600, 65), new Vector2(600, 175));
+            if (_dividerSprite != null)
+            {
+                GameObject divGo = CreatePanel("LogoDivider", panelMain.transform, Color.white);
+                Image divImg = divGo.GetComponent<Image>();
+                divImg.sprite = _dividerSprite;
+                divImg.preserveAspect = true;
+                divImg.raycastTarget = false;
+                SetRect(divGo.GetComponent<RectTransform>(), 0.5f, 0.5f, 0.5f, 0.5f, new Vector2(-460, 118), new Vector2(460, 162));
+            }
 
-            TMP_Text subtitle = CreateText("Subtitle", panelMain.transform, "— ОСКОЛКИ ЧЕРНОГО ОРДЕНА —", 28, FontStyles.Bold, AccentEmber, TextAlignmentOptions.Center, "ui.menu.subtitle");
-            SetRect(subtitle.rectTransform, 0.5f, 0.5f, 0.5f, 0.5f, new Vector2(-500, 15), new Vector2(500, 60));
+            TMP_Text subtitle = CreateText("Subtitle", panelMain.transform, "— ОСКОЛКИ ЧЕРНОГО ОРДЕНА —", 26, FontStyles.Bold, AccentEmber, TextAlignmentOptions.Center, "ui.menu.subtitle");
+            SetRect(subtitle.rectTransform, 0.5f, 0.5f, 0.5f, 0.5f, new Vector2(-500, 72), new Vector2(500, 114));
 
-            TMP_Text nextOppTxt = CreateText("NextOpponentHint", panelMain.transform, "Следующий враг: 1. Одержимый страж", 24, FontStyles.Normal, TextMuted, TextAlignmentOptions.Center);
-            SetRect(nextOppTxt.rectTransform, 0.5f, 0.5f, 0.5f, 0.5f, new Vector2(-450, -120), new Vector2(450, -76));
+            GameObject nextPill = CreatePanel("NextOpponentPill", panelMain.transform, _pillSprite != null ? Color.white : new Color(0.07f, 0.06f, 0.09f, 0.85f));
+            Image nextPillImg = nextPill.GetComponent<Image>();
+            if (_pillSprite != null)
+            {
+                nextPillImg.sprite = _pillSprite;
+                nextPillImg.type = Image.Type.Sliced;
+                nextPillImg.pixelsPerUnitMultiplier = 2f;
+            }
+            nextPillImg.raycastTarget = false;
+            SetRect(nextPill.GetComponent<RectTransform>(), 0.5f, 0, 0.5f, 0, new Vector2(-330, 192), new Vector2(330, 242));
+            TMP_Text nextOppTxt = CreateText("NextOpponentHint", nextPill.transform, "Следующий враг: 1. Одержимый страж", 22, FontStyles.Bold, TextMuted, TextAlignmentOptions.Center);
+            StretchFull(nextOppTxt.rectTransform, 14);
 
-            // Bottom Dock (4 Buttons: Forge | PLAY | Arenas | Options)
+            // Bottom Dock (Hollow Knight x Hades, enlarged for thumb comfort)
             GameObject dock = new GameObject("BottomDock", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             dock.transform.SetParent(panelMain.transform, false);
-            SetRect(dock.GetComponent<RectTransform>(), 0.5f, 0, 0.5f, 0, new Vector2(-640, 28), new Vector2(640, 148));
+            SetRect(dock.GetComponent<RectTransform>(), 0.5f, 0, 0.5f, 0, new Vector2(-740, 26), new Vector2(740, 170));
             HorizontalLayoutGroup dockLayout = dock.GetComponent<HorizontalLayoutGroup>();
-            dockLayout.spacing = 20;
+            dockLayout.spacing = 24;
             dockLayout.childControlWidth = true;
             dockLayout.childControlHeight = true;
             dockLayout.childForceExpandWidth = true;
             dockLayout.childForceExpandHeight = true;
+            dockLayout.childAlignment = TextAnchor.LowerCenter;
 
-            Button btnForge = CreateButton("Btn_Forge", dock.transform, "Кузница", BgObsidian, TextParchment, 26, out TMP_Text forgeBtnTxt);
+            Button btnForge = CreateStyledButton("Btn_Forge", dock.transform, "Кузница", _btnStandardSprite, BgObsidian, TextParchment, 28, out TMP_Text forgeBtnTxt);
             SetLocalizedKey(forgeBtnTxt, "ui.menu.forge");
-            AddOutline(btnForge.gameObject, BorderBronze, 2f);
+            btnForge.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
 
-            Button btnPlay = CreateButton("Btn_Play", dock.transform, "ИГРАТЬ", AccentCrimson, TextParchment, 34, out TMP_Text playBtnTxt);
+            Button btnPlay = CreateStyledButton("Btn_Play", dock.transform, "ИГРАТЬ", _btnPrimarySprite, AccentCrimson, TextParchment, 38, out TMP_Text playBtnTxt);
             SetLocalizedKey(playBtnTxt, "ui.menu.play");
-            AddOutline(btnPlay.gameObject, AccentGold, 3f);
+            LayoutElement playLe = btnPlay.gameObject.AddComponent<LayoutElement>();
+            playLe.flexibleWidth = 1.55f;
+            playLe.minHeight = 144f;
 
-            Button btnArenas = CreateButton("Btn_Arenas", dock.transform, "Арены", BgObsidian, TextParchment, 26, out TMP_Text arenasBtnTxt);
+            Button btnArenas = CreateStyledButton("Btn_Arenas", dock.transform, "Арены", _btnStandardSprite, BgObsidian, TextParchment, 28, out TMP_Text arenasBtnTxt);
             SetLocalizedKey(arenasBtnTxt, "ui.menu.arenas");
-            AddOutline(btnArenas.gameObject, BorderBronze, 2f);
+            btnArenas.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
 
-            Button btnOptions = CreateButton("Btn_Options", dock.transform, "Опции", BgObsidian, TextParchment, 26, out TMP_Text optionsBtnTxt);
+            Button btnOptions = CreateStyledButton("Btn_Options", dock.transform, "Опции", _btnStandardSprite, BgObsidian, TextParchment, 28, out TMP_Text optionsBtnTxt);
             SetLocalizedKey(optionsBtnTxt, "ui.menu.options");
-            AddOutline(btnOptions.gameObject, BorderMuted, 2f);
+            btnOptions.gameObject.AddComponent<LayoutElement>().flexibleWidth = 0.95f;
 
-            // --- PANEL 2: ARENA SELECT ---
-            GameObject panelArenas = CreatePanel("Panel_ArenaSelect", safeArea.transform, new Color(0.04f, 0.04f, 0.05f, 0.88f));
+            // --- PANEL 2: ARENA SELECT (Redesigned with Ornate Frames & Header/Footer Bars) ---
+            GameObject panelArenas = CreatePanel("Panel_ArenaSelect", safeArea.transform, new Color(0.04f, 0.04f, 0.05f, 0.95f));
             StretchFull(panelArenas.GetComponent<RectTransform>());
+            if (_bgSubMenu != null)
+            {
+                GameObject subBg = CreateBackdropImage("BG_Arenas", panelArenas.transform, _bgSubMenu, new Color(0.28f, 0.26f, 0.32f, 1f));
+                subBg.GetComponent<Image>().raycastTarget = false;
+            }
 
-            Button btnArenasBack = CreateButton("Btn_ArenasBack", panelArenas.transform, "Назад", BgObsidian, TextParchment, 22, out TMP_Text aBackTxt);
+            GameObject arenaHeader = CreatePanel("ArenaHeaderBar", panelArenas.transform, _headerBarSprite != null ? Color.white : BgObsidian);
+            if (_headerBarSprite != null)
+            {
+                Image img = arenaHeader.GetComponent<Image>();
+                img.sprite = _headerBarSprite;
+                img.type = Image.Type.Sliced;
+                img.pixelsPerUnitMultiplier = 2f;
+            }
+            SetRect(arenaHeader.GetComponent<RectTransform>(), 0, 1, 1, 1, new Vector2(20, -96), new Vector2(-20, -16));
+
+            Button btnArenasBack = CreateStyledButton("Btn_ArenasBack", arenaHeader.transform, "Назад", _btnStandardSprite, BgObsidian, TextParchment, 22, out TMP_Text aBackTxt);
             SetLocalizedKey(aBackTxt, "ui.common.back");
-            AddOutline(btnArenasBack.gameObject, BorderBronze, 1.5f);
-            SetRect(btnArenasBack.GetComponent<RectTransform>(), 0, 1, 0, 1, new Vector2(24, -20), new Vector2(180, -76));
+            SetRect(btnArenasBack.GetComponent<RectTransform>(), 0, 0.5f, 0, 0.5f, new Vector2(16, -28), new Vector2(176, 28));
 
-            TMP_Text arenasTitle = CreateText("ArenasTitle", panelArenas.transform, "Карта арен и враги", 34, FontStyles.Bold, TextParchment, TextAlignmentOptions.Left, "ui.arenas.title");
-            SetRect(arenasTitle.rectTransform, 0, 1, 0, 1, new Vector2(204, -20), new Vector2(720, -76));
+            TMP_Text arenasTitle = CreateText("ArenasTitle", arenaHeader.transform, "Карта арен и враги", 32, FontStyles.Bold, TextParchment, TextAlignmentOptions.Left, "ui.arenas.title");
+            SetRect(arenasTitle.rectTransform, 0, 0, 0.48f, 1, new Vector2(198, 0), new Vector2(0, 0));
 
-            Button btnAct1 = CreateButton("Btn_Act1", panelArenas.transform, "Акт I", AccentCrimson, TextParchment, 22, out TMP_Text act1Txt);
+            Button btnAct1 = CreateStyledButton("Btn_Act1", arenaHeader.transform, "Акт I", _pillSprite, AccentCrimson, TextParchment, 22, out TMP_Text act1Txt);
             SetLocalizedKey(act1Txt, "ui.arenas.act1");
-            SetRect(btnAct1.GetComponent<RectTransform>(), 0.5f, 1, 0.5f, 1, new Vector2(-150, -22), new Vector2(-10, -74));
+            SetRect(btnAct1.GetComponent<RectTransform>(), 0.55f, 0.5f, 0.55f, 0.5f, new Vector2(-145, -26), new Vector2(-8, 26));
 
-            Button btnAct2 = CreateButton("Btn_Act2", panelArenas.transform, "Акт II", BgDark, TextParchment, 22, out TMP_Text act2Txt);
+            Button btnAct2 = CreateStyledButton("Btn_Act2", arenaHeader.transform, "Акт II", _pillSprite, BgDark, TextParchment, 22, out TMP_Text act2Txt);
             SetLocalizedKey(act2Txt, "ui.arenas.act2");
-            SetRect(btnAct2.GetComponent<RectTransform>(), 0.5f, 1, 0.5f, 1, new Vector2(10, -22), new Vector2(150, -74));
+            SetRect(btnAct2.GetComponent<RectTransform>(), 0.55f, 0.5f, 0.55f, 0.5f, new Vector2(8, -26), new Vector2(145, 26));
 
-            GameObject arenaGoldPill = CreateCurrencyPill("ArenaGoldPill", panelArenas.transform, "ui.currency.gold", "Золото", AccentGold, out TMP_Text arenaGoldVal);
-            SetRect(arenaGoldPill.GetComponent<RectTransform>(), 1, 1, 1, 1, new Vector2(-240, -20), new Vector2(-24, -72));
+            GameObject arenaGoldPill = CreateCurrencyPill("ArenaGoldPill", arenaHeader.transform, "ui.currency.gold", "Золото", AccentGold, _iconGold, out TMP_Text arenaGoldVal);
+            SetRect(arenaGoldPill.GetComponent<RectTransform>(), 1, 0.5f, 1, 0.5f, new Vector2(-264, -27), new Vector2(-16, 27));
 
             // 4 Opponent Cards Row
             GameObject cardRow = new GameObject("OpponentGrid", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             cardRow.transform.SetParent(panelArenas.transform, false);
-            SetRect(cardRow.GetComponent<RectTransform>(), 0, 0, 1, 1, new Vector2(24, 168), new Vector2(-24, -104));
+            SetRect(cardRow.GetComponent<RectTransform>(), 0, 0, 1, 1, new Vector2(24, 186), new Vector2(-24, -120));
             HorizontalLayoutGroup cardLayout = cardRow.GetComponent<HorizontalLayoutGroup>();
-            cardLayout.spacing = 20;
+            cardLayout.spacing = 22;
             cardLayout.childControlWidth = true;
             cardLayout.childControlHeight = true;
             cardLayout.childForceExpandWidth = true;
@@ -405,28 +640,60 @@ namespace SilentBlade.Editor
             var cardSlots = new ArenaSelectView.OpponentCardSlot[4];
             for (int i = 0; i < 4; i++)
             {
-                GameObject card = CreatePanel($"OpponentCard_{i + 1}", cardRow.transform, BgPanel);
-                Outline ol = card.AddComponent<Outline>();
-                ol.effectColor = BorderBronze;
-                ol.effectDistance = new Vector2(2, -2);
+                GameObject card = CreatePanel($"OpponentCard_{i + 1}", cardRow.transform, _cardFrameSprite != null ? Color.white : BgPanel);
+                Image cardImg = card.GetComponent<Image>();
+                if (_cardFrameSprite != null)
+                {
+                    cardImg.sprite = _cardFrameSprite;
+                    cardImg.type = Image.Type.Sliced;
+                    cardImg.pixelsPerUnitMultiplier = 2f;
+                }
+                else
+                {
+                    AddOutline(card, BorderBronze, 2f);
+                }
+
                 Button cardBtn = card.AddComponent<Button>();
+                cardBtn.targetGraphic = cardImg;
+                card.AddComponent<UIButtonJuice>();
+
+                GameObject bossBadge = null;
+                if (_iconBoss != null)
+                {
+                    bossBadge = CreatePanel("BossCrown", card.transform, Color.white);
+                    Image bImg = bossBadge.GetComponent<Image>();
+                    bImg.sprite = _iconBoss;
+                    bImg.preserveAspect = true;
+                    bImg.raycastTarget = false;
+                    SetRect(bossBadge.GetComponent<RectTransform>(), 0, 1, 0, 1, new Vector2(20, -60), new Vector2(62, -18));
+                    bossBadge.SetActive(false);
+                }
 
                 TMP_Text cStatus = CreateText("Status", card.transform, "Доступен", 20, FontStyles.Bold, AccentGold, TextAlignmentOptions.Right);
-                SetRect(cStatus.rectTransform, 0, 1, 1, 1, new Vector2(18, -16), new Vector2(-18, -50));
+                SetRect(cStatus.rectTransform, 0, 1, 1, 1, new Vector2(24, -56), new Vector2(-24, -22));
 
-                TMP_Text cArena = CreateText("Arena", card.transform, "Арена", 20, FontStyles.Normal, AccentEmber, TextAlignmentOptions.Left);
-                SetRect(cArena.rectTransform, 0, 0.5f, 1, 0.5f, new Vector2(18, 36), new Vector2(-18, 72));
+                TMP_Text cArena = CreateText("Arena", card.transform, "Арена", 20, FontStyles.Bold, AccentEmber, TextAlignmentOptions.Left);
+                SetRect(cArena.rectTransform, 0, 0.5f, 1, 0.5f, new Vector2(24, 52), new Vector2(-24, 88));
 
                 TMP_Text cName = CreateText("Name", card.transform, $"Enemy {i + 1}", 28, FontStyles.Bold, TextParchment, TextAlignmentOptions.TopLeft);
-                SetRect(cName.rectTransform, 0, 0.5f, 1, 0.5f, new Vector2(18, -70), new Vector2(-18, 30));
+                SetRect(cName.rectTransform, 0, 0.5f, 1, 0.5f, new Vector2(24, -58), new Vector2(-24, 46));
 
-                TMP_Text cReward = CreateText("Reward", card.transform, "+100 G", 20, FontStyles.Bold, AccentGold, TextAlignmentOptions.Left);
-                SetRect(cReward.rectTransform, 0, 0, 1, 0, new Vector2(18, 16), new Vector2(-18, 52));
+                if (_dividerSprite != null)
+                {
+                    GameObject cDiv = CreatePanel("CardDivider", card.transform, new Color(1f, 1f, 1f, 0.55f));
+                    cDiv.GetComponent<Image>().sprite = _dividerSprite;
+                    cDiv.GetComponent<Image>().raycastTarget = false;
+                    SetRect(cDiv.GetComponent<RectTransform>(), 0, 0, 1, 0, new Vector2(24, 72), new Vector2(-24, 84));
+                }
+
+                TMP_Text cReward = CreateText("Reward", card.transform, "+100 G", 21, FontStyles.Bold, AccentGold, TextAlignmentOptions.Left);
+                SetRect(cReward.rectTransform, 0, 0, 1, 0, new Vector2(24, 24), new Vector2(-24, 62));
 
                 cardSlots[i] = new ArenaSelectView.OpponentCardSlot
                 {
                     button = cardBtn,
-                    borderImage = card.GetComponent<Image>(),
+                    borderImage = cardImg,
+                    bossIcon = bossBadge,
                     arenaLabel = cArena,
                     nameLabel = cName,
                     statusLabel = cStatus,
@@ -435,45 +702,86 @@ namespace SilentBlade.Editor
             }
 
             // Detail Footer
-            GameObject arenaFooter = CreatePanel("DetailFooter", panelArenas.transform, BgPanel);
-            AddOutline(arenaFooter, BorderBronze, 2f);
-            SetRect(arenaFooter.GetComponent<RectTransform>(), 0, 0, 1, 0, new Vector2(24, 24), new Vector2(-24, 146));
+            GameObject arenaFooter = CreatePanel("DetailFooter", panelArenas.transform, _footerBarSprite != null ? Color.white : BgPanel);
+            if (_footerBarSprite != null)
+            {
+                Image img = arenaFooter.GetComponent<Image>();
+                img.sprite = _footerBarSprite;
+                img.type = Image.Type.Sliced;
+                img.pixelsPerUnitMultiplier = 2f;
+            }
+            else
+            {
+                AddOutline(arenaFooter, BorderBronze, 2f);
+            }
+            SetRect(arenaFooter.GetComponent<RectTransform>(), 0, 0, 1, 0, new Vector2(24, 24), new Vector2(-24, 162));
 
             TMP_Text detailName = CreateText("DetailName", arenaFooter.transform, "1. Одержимый страж", 28, FontStyles.Bold, TextParchment, TextAlignmentOptions.Left);
-            SetRect(detailName.rectTransform, 0, 1, 0.7f, 1, new Vector2(24, -14), new Vector2(0, -56));
+            SetRect(detailName.rectTransform, 0, 1, 0.65f, 1, new Vector2(28, -64), new Vector2(0, -18));
 
-            TMP_Text detailDesc = CreateText("DetailDesc", arenaFooter.transform, "Описание", 20, FontStyles.Normal, TextMuted, TextAlignmentOptions.Left);
-            SetRect(detailDesc.rectTransform, 0, 0, 0.7f, 0, new Vector2(24, 16), new Vector2(0, 62));
+            TMP_Text detailDesc = CreateText("DetailDesc", arenaFooter.transform, "Описание", 21, FontStyles.Normal, TextMuted, TextAlignmentOptions.Left);
+            SetRect(detailDesc.rectTransform, 0, 0, 0.65f, 0, new Vector2(28, 20), new Vector2(0, 68));
 
             TMP_Text detailReward = CreateText("DetailReward", arenaFooter.transform, "Награда: +100 G", 22, FontStyles.Bold, AccentGold, TextAlignmentOptions.Right);
-            SetRect(detailReward.rectTransform, 0.65f, 0.5f, 1, 0.5f, new Vector2(0, -20), new Vector2(-260, 20));
+            SetRect(detailReward.rectTransform, 0.62f, 0.5f, 1, 0.5f, new Vector2(0, -24), new Vector2(-280, 24));
 
-            Button btnStartDuel = CreateButton("Btn_StartDuel", arenaFooter.transform, "В БОЙ", AccentCrimson, TextParchment, 26, out TMP_Text startDuelTxt);
+            Button btnStartDuel = CreateStyledButton("Btn_StartDuel", arenaFooter.transform, "В БОЙ", _btnPrimarySprite, AccentCrimson, TextParchment, 28, out TMP_Text startDuelTxt);
             SetLocalizedKey(startDuelTxt, "ui.arenas.fight");
-            AddOutline(btnStartDuel.gameObject, AccentGold, 2f);
-            SetRect(btnStartDuel.GetComponent<RectTransform>(), 1, 0.5f, 1, 0.5f, new Vector2(-236, -38), new Vector2(-20, 38));
+            SetRect(btnStartDuel.GetComponent<RectTransform>(), 1, 0.5f, 1, 0.5f, new Vector2(-254, -44), new Vector2(-24, 44));
 
-            // --- PANEL 3: FORGE ---
-            GameObject panelForge = CreatePanel("Panel_Forge", safeArea.transform, new Color(0.04f, 0.04f, 0.05f, 0.88f));
+            // --- PANEL 3: FORGE (Interactive Cards, Tier Pips, Live Stats, Anvil Sparks) ---
+            GameObject panelForge = CreatePanel("Panel_Forge", safeArea.transform, new Color(0.04f, 0.04f, 0.05f, 0.95f));
             StretchFull(panelForge.GetComponent<RectTransform>());
+            if (_bgSubMenu != null)
+            {
+                GameObject subBg = CreateBackdropImage("BG_Forge", panelForge.transform, _bgSubMenu, new Color(0.28f, 0.26f, 0.32f, 1f));
+                subBg.GetComponent<Image>().raycastTarget = false;
+            }
 
-            Button btnForgeBack = CreateButton("Btn_ForgeBack", panelForge.transform, "Назад", BgObsidian, TextParchment, 22, out TMP_Text fBackTxt);
+            GameObject forgeHeader = CreatePanel("ForgeHeaderBar", panelForge.transform, _headerBarSprite != null ? Color.white : BgObsidian);
+            if (_headerBarSprite != null)
+            {
+                Image img = forgeHeader.GetComponent<Image>();
+                img.sprite = _headerBarSprite;
+                img.type = Image.Type.Sliced;
+                img.pixelsPerUnitMultiplier = 2f;
+            }
+            SetRect(forgeHeader.GetComponent<RectTransform>(), 0, 1, 1, 1, new Vector2(20, -96), new Vector2(-20, -16));
+
+            Button btnForgeBack = CreateStyledButton("Btn_ForgeBack", forgeHeader.transform, "Назад", _btnStandardSprite, BgObsidian, TextParchment, 22, out TMP_Text fBackTxt);
             SetLocalizedKey(fBackTxt, "ui.common.back");
-            AddOutline(btnForgeBack.gameObject, BorderBronze, 1.5f);
-            SetRect(btnForgeBack.GetComponent<RectTransform>(), 0, 1, 0, 1, new Vector2(24, -20), new Vector2(180, -76));
+            SetRect(btnForgeBack.GetComponent<RectTransform>(), 0, 0.5f, 0, 0.5f, new Vector2(16, -28), new Vector2(176, 28));
 
-            TMP_Text forgeTitle = CreateText("ForgeTitle", panelForge.transform, "Кузница", 34, FontStyles.Bold, TextParchment, TextAlignmentOptions.Left, "ui.forge.title");
-            SetRect(forgeTitle.rectTransform, 0, 1, 0, 1, new Vector2(204, -20), new Vector2(600, -76));
+            TMP_Text forgeTitle = CreateText("ForgeTitle", forgeHeader.transform, "Кузница", 32, FontStyles.Bold, TextParchment, TextAlignmentOptions.Left, "ui.forge.title");
+            SetRect(forgeTitle.rectTransform, 0, 0, 0.45f, 1, new Vector2(198, 0), new Vector2(0, 0));
 
-            GameObject forgeGoldPill = CreateCurrencyPill("ForgeGoldPill", panelForge.transform, "ui.currency.gold", "Золото", AccentGold, out TMP_Text forgeGoldVal);
-            SetRect(forgeGoldPill.GetComponent<RectTransform>(), 1, 1, 1, 1, new Vector2(-470, -20), new Vector2(-254, -72));
+            GameObject forgeGoldPill = CreateCurrencyPill("ForgeGoldPill", forgeHeader.transform, "ui.currency.gold", "Золото", AccentGold, _iconGold, out TMP_Text forgeGoldVal);
+            SetRect(forgeGoldPill.GetComponent<RectTransform>(), 1, 0.5f, 1, 0.5f, new Vector2(-520, -27), new Vector2(-276, 27));
 
-            GameObject forgeShardPill = CreateCurrencyPill("ForgeShardPill", panelForge.transform, "ui.currency.shards", "Осколки", AccentEmber, out TMP_Text forgeShardVal);
-            SetRect(forgeShardPill.GetComponent<RectTransform>(), 1, 1, 1, 1, new Vector2(-240, -20), new Vector2(-24, -72));
+            GameObject forgeShardPill = CreateCurrencyPill("ForgeShardPill", forgeHeader.transform, "ui.currency.shards", "Осколки", AccentEmber, _iconShard, out TMP_Text forgeShardVal);
+            SetRect(forgeShardPill.GetComponent<RectTransform>(), 1, 0.5f, 1, 0.5f, new Vector2(-260, -27), new Vector2(-16, 27));
 
+            // Knight Stats Summary Bar + Toast Feedback
+            GameObject summaryBar = CreatePanel("KnightStatsPill", panelForge.transform, _pillSprite != null ? Color.white : BgObsidian);
+            if (_pillSprite != null)
+            {
+                Image img = summaryBar.GetComponent<Image>();
+                img.sprite = _pillSprite;
+                img.type = Image.Type.Sliced;
+                img.pixelsPerUnitMultiplier = 2f;
+            }
+            SetRect(summaryBar.GetComponent<RectTransform>(), 0, 1, 0.72f, 1, new Vector2(24, -156), new Vector2(0, -108));
+            TMP_Text statsSummary = CreateText("KnightStatsSummary", summaryBar.transform, "Сводка рыцаря: 100% ATK · 100 HP · +0% Скверна", 21, FontStyles.Bold, TextParchment, TextAlignmentOptions.Left);
+            StretchFull(statsSummary.rectTransform, 18);
+
+            TMP_Text forgeToast = CreateText("ForgeFeedbackToast", panelForge.transform, "Закалено!", 24, FontStyles.Bold, AccentGold, TextAlignmentOptions.Right);
+            SetRect(forgeToast.rectTransform, 0.72f, 1, 1, 1, new Vector2(12, -156), new Vector2(-28, -108));
+            forgeToast.gameObject.SetActive(false);
+
+            // 3 Interactive Forge Cards
             GameObject forgeRow = new GameObject("ForgeGrid", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             forgeRow.transform.SetParent(panelForge.transform, false);
-            SetRect(forgeRow.GetComponent<RectTransform>(), 0, 0, 1, 1, new Vector2(24, 154), new Vector2(-24, -104));
+            SetRect(forgeRow.GetComponent<RectTransform>(), 0, 0, 1, 1, new Vector2(24, 174), new Vector2(-24, -172));
             HorizontalLayoutGroup forgeLayout = forgeRow.GetComponent<HorizontalLayoutGroup>();
             forgeLayout.spacing = 24;
             forgeLayout.childControlWidth = true;
@@ -482,55 +790,125 @@ namespace SilentBlade.Editor
             forgeLayout.childForceExpandHeight = true;
 
             string[] trackIds = { "blade", "armor", "blight" };
+            Sprite[] trackIcons = { _iconBlade, _iconArmor, _iconBlight };
             var forgeSlots = new ForgeView.UpgradeCardSlot[3];
             for (int i = 0; i < 3; i++)
             {
-                GameObject card = CreatePanel($"ForgeCard_{trackIds[i]}", forgeRow.transform, BgPanel);
-                AddOutline(card, BorderBronze, 2f);
+                GameObject card = CreatePanel($"ForgeCard_{trackIds[i]}", forgeRow.transform, _cardFrameSprite != null ? Color.white : BgPanel);
+                Image cardBg = card.GetComponent<Image>();
+                if (_cardFrameSprite != null)
+                {
+                    cardBg.sprite = _cardFrameSprite;
+                    cardBg.type = Image.Type.Sliced;
+                    cardBg.pixelsPerUnitMultiplier = 2f;
+                }
+                else
+                {
+                    AddOutline(card, BorderBronze, 2f);
+                }
 
-                TMP_Text uLvl = CreateText("Level", card.transform, "Уровень 0/3", 22, FontStyles.Bold, TextMuted, TextAlignmentOptions.Right);
-                SetRect(uLvl.rectTransform, 0, 1, 1, 1, new Vector2(24, -22), new Vector2(-24, -60));
+                Button selectBtn = card.AddComponent<Button>();
+                selectBtn.targetGraphic = cardBg;
+                selectBtn.transition = Selectable.Transition.None;
+
+                if (trackIcons[i] != null)
+                {
+                    GameObject iconGo = CreatePanel("TrackIcon", card.transform, Color.white);
+                    Image iconImg = iconGo.GetComponent<Image>();
+                    iconImg.sprite = trackIcons[i];
+                    iconImg.preserveAspect = true;
+                    iconImg.raycastTarget = false;
+                    SetRect(iconGo.GetComponent<RectTransform>(), 0, 1, 0, 1, new Vector2(26, -106), new Vector2(106, -26));
+                }
+
+                TMP_Text uLvl = CreateText("Level", card.transform, "Уровень 0/3", 22, FontStyles.Bold, AccentGold, TextAlignmentOptions.Right);
+                SetRect(uLvl.rectTransform, 0.35f, 1, 1, 1, new Vector2(0, -64), new Vector2(-26, -26));
+
+                // 3 Tier Pips
+                GameObject pipsRow = new GameObject("TierPips", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+                pipsRow.transform.SetParent(card.transform, false);
+                SetRect(pipsRow.GetComponent<RectTransform>(), 0.35f, 1, 1, 1, new Vector2(40, -96), new Vector2(-26, -78));
+                HorizontalLayoutGroup pipsHlg = pipsRow.GetComponent<HorizontalLayoutGroup>();
+                pipsHlg.spacing = 10;
+                pipsHlg.childControlWidth = true;
+                pipsHlg.childControlHeight = true;
+                pipsHlg.childForceExpandWidth = true;
+                pipsHlg.childForceExpandHeight = true;
+                Image[] pips = new Image[3];
+                for (int p = 0; p < 3; p++)
+                {
+                    GameObject pip = CreatePanel($"Pip_{p}", pipsRow.transform, BgDark);
+                    AddOutline(pip, BorderBronze, 1f);
+                    pips[p] = pip.GetComponent<Image>();
+                }
 
                 TMP_Text uTitle = CreateText("Title", card.transform, trackIds[i], 30, FontStyles.Bold, TextParchment, TextAlignmentOptions.Left);
-                SetRect(uTitle.rectTransform, 0, 0.5f, 1, 0.5f, new Vector2(24, 30), new Vector2(-24, 86));
+                SetRect(uTitle.rectTransform, 0, 0.5f, 1, 0.5f, new Vector2(26, 26), new Vector2(-26, 78));
 
-                TMP_Text uDesc = CreateText("Desc", card.transform, "Bonus", 22, FontStyles.Normal, TextMuted, TextAlignmentOptions.TopLeft);
-                SetRect(uDesc.rectTransform, 0, 0.5f, 1, 0.5f, new Vector2(24, -60), new Vector2(-24, 24));
+                TMP_Text uDesc = CreateText("Desc", card.transform, "Bonus", 21, FontStyles.Normal, TextMuted, TextAlignmentOptions.TopLeft);
+                SetRect(uDesc.rectTransform, 0, 0.5f, 1, 0.5f, new Vector2(26, -42), new Vector2(-26, 22));
 
-                Button uBtn = CreateButton("Btn_Upgrade", card.transform, "Улучшить", AccentCrimson, TextParchment, 24, out TMP_Text uBtnTxt);
-                AddOutline(uBtn.gameObject, AccentGold, 1.5f);
-                SetRect(uBtn.GetComponent<RectTransform>(), 0, 0, 1, 0, new Vector2(24, 24), new Vector2(-24, 92));
+                TMP_Text uDelta = CreateText("StatDelta", card.transform, "+0% -> +5%", 21, FontStyles.Bold, AccentEmber, TextAlignmentOptions.Left);
+                SetRect(uDelta.rectTransform, 0, 0, 1, 0, new Vector2(26, 114), new Vector2(-26, 152));
+
+                Button uBtn = CreateStyledButton("Btn_Upgrade", card.transform, "Закалить", _btnPrimarySprite, AccentCrimson, TextParchment, 24, out TMP_Text uBtnTxt);
+                SetRect(uBtn.GetComponent<RectTransform>(), 0, 0, 1, 0, new Vector2(26, 26), new Vector2(-26, 102));
 
                 forgeSlots[i] = new ForgeView.UpgradeCardSlot
                 {
                     trackId = trackIds[i],
+                    cardRoot = card.GetComponent<RectTransform>(),
+                    cardBackground = cardBg,
+                    selectButton = selectBtn,
+                    tierPips = pips,
                     titleLabel = uTitle,
                     descLabel = uDesc,
+                    statDeltaLabel = uDelta,
                     levelLabel = uLvl,
                     buttonLabel = uBtnTxt,
                     upgradeButton = uBtn
                 };
             }
 
-            // AdMob Shard Chest Row
-            GameObject adBanner = CreatePanel("AdChestBanner", panelForge.transform, BgPanel);
-            AddOutline(adBanner, BorderBronze, 2f);
-            SetRect(adBanner.GetComponent<RectTransform>(), 0, 0, 1, 0, new Vector2(24, 24), new Vector2(-24, 130));
+            // Order's Cache (Rewarded Ad Banner)
+            GameObject adBanner = CreatePanel("AdChestBanner", panelForge.transform, _footerBarSprite != null ? Color.white : BgPanel);
+            if (_footerBarSprite != null)
+            {
+                Image img = adBanner.GetComponent<Image>();
+                img.sprite = _footerBarSprite;
+                img.type = Image.Type.Sliced;
+                img.pixelsPerUnitMultiplier = 2f;
+            }
+            else
+            {
+                AddOutline(adBanner, BorderBronze, 2f);
+            }
+            SetRect(adBanner.GetComponent<RectTransform>(), 0, 0, 1, 0, new Vector2(24, 24), new Vector2(-24, 150));
 
-            TMP_Text chestTitle = CreateText("ChestTitle", adBanner.transform, "Сундук с осколками пепла (AdMob Test)", 24, FontStyles.Bold, TextParchment, TextAlignmentOptions.Left, "ui.forge.chest_title");
-            SetRect(chestTitle.rectTransform, 0, 1, 0.72f, 1, new Vector2(24, -14), new Vector2(0, -50));
+            if (_iconChest != null)
+            {
+                GameObject chestIcon = CreatePanel("ChestIcon", adBanner.transform, Color.white);
+                chestIcon.GetComponent<Image>().sprite = _iconChest;
+                chestIcon.GetComponent<Image>().preserveAspect = true;
+                chestIcon.GetComponent<Image>().raycastTarget = false;
+                SetRect(chestIcon.GetComponent<RectTransform>(), 0, 0.5f, 0, 0.5f, new Vector2(24, -40), new Vector2(104, 40));
+            }
 
-            TMP_Text chestDesc = CreateText("ChestDesc", adBanner.transform, "Бонус начисляется строго в reward callback", 19, FontStyles.Normal, TextMuted, TextAlignmentOptions.Left, "ui.forge.chest_desc");
-            SetRect(chestDesc.rectTransform, 0, 0, 0.72f, 0, new Vector2(24, 14), new Vector2(0, 50));
+            TMP_Text chestTitle = CreateText("ChestTitle", adBanner.transform, "Тайник Ордена", 26, FontStyles.Bold, TextParchment, TextAlignmentOptions.Left, "ui.forge.chest_title");
+            SetRect(chestTitle.rectTransform, 0, 1, 0.72f, 1, new Vector2(124, -56), new Vector2(0, -16));
 
-            Button btnAdChest = CreateButton("Btn_AdShardChest", adBanner.transform, "Получить +5", new Color(0.55f, 0.43f, 0.27f, 0.5f), TextParchment, 22, out TMP_Text adChestTxt);
-            AddOutline(btnAdChest.gameObject, AccentGold, 1.5f);
-            SetRect(btnAdChest.GetComponent<RectTransform>(), 1, 0.5f, 1, 0.5f, new Vector2(-260, -34), new Vector2(-20, 34));
+            TMP_Text chestDesc = CreateText("ChestDesc", adBanner.transform, "Посмотри короткий ролик, чтобы открыть тайник ордена (+5 осколков)", 20, FontStyles.Normal, TextMuted, TextAlignmentOptions.Left, "ui.forge.chest_desc");
+            SetRect(chestDesc.rectTransform, 0, 0, 0.72f, 0, new Vector2(124, 18), new Vector2(0, 62));
 
-            // Instantiate Shared Modal_Settings
+            Button btnAdChest = CreateStyledButton("Btn_AdShardChest", adBanner.transform, "Открыть (+5)", _btnStandardSprite, BgObsidian, TextParchment, 22, out TMP_Text adChestTxt);
+            SetRect(btnAdChest.GetComponent<RectTransform>(), 1, 0.5f, 1, 0.5f, new Vector2(-264, -40), new Vector2(-24, 40));
+
+            // Shared Modal_Settings + FPS Overlay
             GameObject settingsObj = (GameObject)PrefabUtility.InstantiatePrefab(settingsPrefab, safeArea.transform);
             settingsObj.name = "Modal_Settings";
             SettingsModalView settingsModal = settingsObj.GetComponent<SettingsModalView>();
+
+            CreateFpsOverlay(safeArea.transform, 1f, 1f, new Vector2(-190, -148), new Vector2(-24, -102));
 
             // Wire Controllers
             UINavigationController nav = canvasGo.AddComponent<UINavigationController>();
@@ -544,11 +922,11 @@ namespace SilentBlade.Editor
             EditorUtility.SetDirty(mainView);
 
             ArenaSelectView arenaView = panelArenas.AddComponent<ArenaSelectView>();
-            arenaView.Configure(nav, btnArenasBack, btnAct1, btnAct2, cardSlots, detailName, detailDesc, detailReward, btnStartDuel);
+            arenaView.Configure(nav, btnArenasBack, btnAct1, btnAct2, cardSlots, detailName, detailDesc, detailReward, btnStartDuel, _cardFrameSprite, _cardSelectedSprite, _cardBossSprite);
             EditorUtility.SetDirty(arenaView);
 
             ForgeView forgeView = panelForge.AddComponent<ForgeView>();
-            forgeView.Configure(nav, btnForgeBack, forgeSlots, btnAdChest, adChestTxt);
+            forgeView.Configure(nav, btnForgeBack, forgeSlots, btnAdChest, adChestTxt, statsSummary, forgeToast, _cardFrameSprite, _cardSelectedSprite, _emberSprite);
             EditorUtility.SetDirty(forgeView);
 
             panelArenas.SetActive(false);
@@ -567,24 +945,25 @@ namespace SilentBlade.Editor
 
             // --- HUD_COMBAT ---
             GameObject hudGo = CreatePanel("HUD_Combat", safeArea.transform, new Color(0, 0, 0, 0));
+            hudGo.GetComponent<Image>().raycastTarget = false;
             StretchFull(hudGo.GetComponent<RectTransform>());
 
             // Player Bars (Top Left)
             GameObject pBox = CreatePanel("PlayerBars", hudGo.transform, BgObsidian);
             AddOutline(pBox, BorderMuted, 1.5f);
-            SetRect(pBox.GetComponent<RectTransform>(), 0, 1, 0, 1, new Vector2(20, -16), new Vector2(720, -156));
+            SetRect(pBox.GetComponent<RectTransform>(), 0f, 1f, 0.39f, 1f, new Vector2(20, -156), new Vector2(-8, -16));
 
             TMP_Text pTitle = CreateText("PlayerName", pBox.transform, "Рыцарь Ордена", 22, FontStyles.Bold, TextParchment, TextAlignmentOptions.Left, "ui.combat.player");
-            SetRect(pTitle.rectTransform, 0, 1, 0.6f, 1, new Vector2(18, -10), new Vector2(0, -42));
+            SetRect(pTitle.rectTransform, 0, 1, 0.6f, 1, new Vector2(18, -42), new Vector2(0, -10));
             TMP_Text pHpTxt = CreateText("PlayerHpText", pBox.transform, "100 / 100", 20, FontStyles.Bold, TextParchment, TextAlignmentOptions.Right);
-            SetRect(pHpTxt.rectTransform, 0.55f, 1, 1, 1, new Vector2(0, -10), new Vector2(-18, -42));
+            SetRect(pHpTxt.rectTransform, 0.55f, 1, 1, 1, new Vector2(0, -42), new Vector2(-18, -10));
 
             CreateProgressBar("PlayerHpBar", pBox.transform, AccentCrimson, new Color(0.92f, 0.89f, 0.82f, 0.5f), true, out Image pHpFill, out Image pHpTrail);
-            SetRect(pHpFill.transform.parent.GetComponent<RectTransform>(), 0, 1, 1, 1, new Vector2(18, -48), new Vector2(-18, -78));
+            SetRect(pHpFill.transform.parent.GetComponent<RectTransform>(), 0, 1, 1, 1, new Vector2(18, -78), new Vector2(-18, -48));
 
             TMP_Text blightLbl = CreateText("BlightLabel", pBox.transform, "Скверна", 18, FontStyles.Bold, AccentEmber, TextAlignmentOptions.Left, "ui.combat.blight");
             SetRect(blightLbl.rectTransform, 0, 0, 0, 0, new Vector2(18, 12), new Vector2(150, 42));
-            CreateProgressBar("BlightBar", pBox.transform, AccentEmber, AccentEmber, true, out Image blightFill, out _);
+            CreateProgressBar("BlightBar", pBox.transform, AccentEmber, new Color(0, 0, 0, 0), true, out Image blightFill, out _);
             SetRect(blightFill.transform.parent.GetComponent<RectTransform>(), 0, 0, 1, 0, new Vector2(160, 18), new Vector2(-84, 36));
             TMP_Text blightPct = CreateText("BlightPct", pBox.transform, "40%", 18, FontStyles.Bold, AccentEmber, TextAlignmentOptions.Right);
             SetRect(blightPct.rectTransform, 1, 0, 1, 0, new Vector2(-78, 12), new Vector2(-18, 42));
@@ -592,7 +971,7 @@ namespace SilentBlade.Editor
             // Center Timer, Round Dots, Pause
             GameObject cBox = CreatePanel("CenterInfo", hudGo.transform, BgObsidian);
             AddOutline(cBox, BorderBronze, 1.5f);
-            SetRect(cBox.GetComponent<RectTransform>(), 0.5f, 1, 0.5f, 1, new Vector2(-170, -16), new Vector2(170, -78));
+            SetRect(cBox.GetComponent<RectTransform>(), 0.40f, 1f, 0.60f, 1f, new Vector2(0, -78), new Vector2(0, -16));
 
             Image[] pDots = new Image[2];
             Image[] eDots = new Image[2];
@@ -604,23 +983,22 @@ namespace SilentBlade.Editor
             TMP_Text timerTxt = CreateText("Timer", cBox.transform, "90", 28, FontStyles.Bold, TextParchment, TextAlignmentOptions.Center);
             SetRect(timerTxt.rectTransform, 0.5f, 0.5f, 0.5f, 0.5f, new Vector2(-45, -24), new Vector2(45, 24));
 
-            Button btnPause = CreateButton("Btn_Pause", hudGo.transform, "Пауза", BgObsidian, TextParchment, 20, out TMP_Text pauseTxt);
+            Button btnPause = CreateStyledButton("Btn_Pause", hudGo.transform, "Пауза", _pillSprite, BgObsidian, TextParchment, 23, out TMP_Text pauseTxt);
             SetLocalizedKey(pauseTxt, "ui.combat.pause");
-            AddOutline(btnPause.gameObject, BorderBronze, 1.5f);
-            SetRect(btnPause.GetComponent<RectTransform>(), 0.5f, 1, 0.5f, 1, new Vector2(-95, -90), new Vector2(95, -140));
+            SetRect(btnPause.GetComponent<RectTransform>(), 0.43f, 1f, 0.57f, 1f, new Vector2(0, -152), new Vector2(0, -88));
 
             // Enemy Bars (Top Right)
             GameObject eBox = CreatePanel("EnemyBars", hudGo.transform, BgObsidian);
             AddOutline(eBox, BorderMuted, 1.5f);
-            SetRect(eBox.GetComponent<RectTransform>(), 1, 1, 1, 1, new Vector2(-720, -16), new Vector2(-20, -156));
+            SetRect(eBox.GetComponent<RectTransform>(), 0.61f, 1f, 1f, 1f, new Vector2(8, -156), new Vector2(-20, -16));
 
             TMP_Text eHpTxt = CreateText("EnemyHpText", eBox.transform, "100 / 100", 20, FontStyles.Bold, TextParchment, TextAlignmentOptions.Left);
-            SetRect(eHpTxt.rectTransform, 0, 1, 0.4f, 1, new Vector2(18, -10), new Vector2(0, -42));
+            SetRect(eHpTxt.rectTransform, 0, 1, 0.4f, 1, new Vector2(18, -42), new Vector2(0, -10));
             TMP_Text eNameTxt = CreateText("EnemyName", eBox.transform, "Одержимый страж", 22, FontStyles.Bold, TextParchment, TextAlignmentOptions.Right);
-            SetRect(eNameTxt.rectTransform, 0.35f, 1, 1, 1, new Vector2(0, -10), new Vector2(-18, -42));
+            SetRect(eNameTxt.rectTransform, 0.35f, 1, 1, 1, new Vector2(0, -42), new Vector2(-18, -10));
 
             CreateProgressBar("EnemyHpBar", eBox.transform, AccentCrimson, new Color(0.92f, 0.89f, 0.82f, 0.5f), false, out Image eHpFill, out Image eHpTrail);
-            SetRect(eHpFill.transform.parent.GetComponent<RectTransform>(), 0, 1, 1, 1, new Vector2(18, -48), new Vector2(-18, -78));
+            SetRect(eHpFill.transform.parent.GetComponent<RectTransform>(), 0, 1, 1, 1, new Vector2(18, -78), new Vector2(-18, -48));
 
             TMP_Text arenaTxt = CreateText("ArenaName", eBox.transform, "Заброшенный тракт", 18, FontStyles.Normal, TextMuted, TextAlignmentOptions.Left);
             SetRect(arenaTxt.rectTransform, 0, 0, 0.7f, 0, new Vector2(18, 12), new Vector2(0, 42));
@@ -631,64 +1009,64 @@ namespace SilentBlade.Editor
             StretchFull(p2Txt.rectTransform);
             phase2Badge.SetActive(false);
 
-            // Touch Controls Bottom Left & Bottom Right
-            Button btnLeft = CreateButton("Btn_Left", hudGo.transform, "<", BgObsidian, TextParchment, 36, out _);
-            AddOutline(btnLeft.gameObject, BorderBronze, 2f);
-            SetRect(btnLeft.GetComponent<RectTransform>(), 0, 0, 0, 0, new Vector2(28, 28), new Vector2(148, 148));
+            // Touch Controls Bottom Left & Bottom Right (Enlarged for mobile thumb comfort)
+            Button btnLeft = CreateStyledButton("Btn_Left", hudGo.transform, "<", _btnStandardSprite, BgObsidian, TextParchment, 44, out _);
+            SetRect(btnLeft.GetComponent<RectTransform>(), 0, 0, 0, 0, new Vector2(28, 28), new Vector2(182, 182));
 
-            Button btnRight = CreateButton("Btn_Right", hudGo.transform, ">", BgObsidian, TextParchment, 36, out _);
-            AddOutline(btnRight.gameObject, BorderBronze, 2f);
-            SetRect(btnRight.GetComponent<RectTransform>(), 0, 0, 0, 0, new Vector2(168, 28), new Vector2(288, 148));
+            Button btnRight = CreateStyledButton("Btn_Right", hudGo.transform, ">", _btnStandardSprite, BgObsidian, TextParchment, 44, out _);
+            SetRect(btnRight.GetComponent<RectTransform>(), 0, 0, 0, 0, new Vector2(202, 28), new Vector2(356, 182));
 
-            Button btnBlock = CreateButton("Btn_Block", hudGo.transform, "Блок", BgObsidian, TextParchment, 22, out TMP_Text blockTxt);
+            Button btnBlock = CreateStyledButton("Btn_Block", hudGo.transform, "Блок", _btnStandardSprite, BgObsidian, TextParchment, 25, out TMP_Text blockTxt);
             SetLocalizedKey(blockTxt, "ui.combat.block");
-            AddOutline(btnBlock.gameObject, BorderBronze, 2f);
-            SetRect(btnBlock.GetComponent<RectTransform>(), 1, 0, 1, 0, new Vector2(-620, 28), new Vector2(-476, 148));
+            SetRect(btnBlock.GetComponent<RectTransform>(), 1, 0, 1, 0, new Vector2(-726, 28), new Vector2(-558, 182));
 
-            Button btnLight = CreateButton("Btn_Light", hudGo.transform, "Быстрый", BgPanel, TextParchment, 22, out TMP_Text lightTxt);
+            Button btnLight = CreateStyledButton("Btn_Light", hudGo.transform, "Быстрый", _btnStandardSprite, BgPanel, TextParchment, 25, out TMP_Text lightTxt);
             SetLocalizedKey(lightTxt, "ui.combat.light");
-            AddOutline(btnLight.gameObject, BorderBronze, 2f);
-            SetRect(btnLight.GetComponent<RectTransform>(), 1, 0, 1, 0, new Vector2(-460, 28), new Vector2(-316, 148));
+            SetRect(btnLight.GetComponent<RectTransform>(), 1, 0, 1, 0, new Vector2(-542, 28), new Vector2(-374, 182));
 
-            Button btnHeavy = CreateButton("Btn_Heavy", hudGo.transform, "Тяжёлый", new Color(0.32f, 0.10f, 0.12f, 0.95f), TextParchment, 22, out TMP_Text heavyTxt);
+            Button btnHeavy = CreateStyledButton("Btn_Heavy", hudGo.transform, "Тяжёлый", _btnPrimarySprite, new Color(0.32f, 0.10f, 0.12f, 0.95f), TextParchment, 25, out TMP_Text heavyTxt);
             SetLocalizedKey(heavyTxt, "ui.combat.heavy");
-            AddOutline(btnHeavy.gameObject, AccentCrimson, 2f);
-            SetRect(btnHeavy.GetComponent<RectTransform>(), 1, 0, 1, 0, new Vector2(-300, 28), new Vector2(-156, 148));
+            SetRect(btnHeavy.GetComponent<RectTransform>(), 1, 0, 1, 0, new Vector2(-358, 28), new Vector2(-190, 182));
 
-            Button btnDark = CreateButton("Btn_DarkStrike", hudGo.transform, "Тёмный удар", AccentEmber, TextParchment, 20, out TMP_Text darkTxt);
+            Button btnDark = CreateStyledButton("Btn_DarkStrike", hudGo.transform, "Тёмный удар", _btnPrimarySprite, AccentEmber, TextParchment, 23, out TMP_Text darkTxt);
             SetLocalizedKey(darkTxt, "ui.combat.dark");
-            AddOutline(btnDark.gameObject, AccentGold, 2f);
-            SetRect(btnDark.GetComponent<RectTransform>(), 1, 0, 1, 0, new Vector2(-140, 28), new Vector2(-20, 148));
+            SetRect(btnDark.GetComponent<RectTransform>(), 1, 0, 1, 0, new Vector2(-174, 28), new Vector2(-18, 182));
 
             // --- MODAL PAUSE ---
             GameObject pauseObj = CreatePanel("Modal_Pause", safeArea.transform, new Color(0, 0, 0, 0.78f));
             StretchFull(pauseObj.GetComponent<RectTransform>());
-            GameObject pauseBox = CreatePanel("PauseBox", pauseObj.transform, BgPanel);
+            GameObject pauseBox = CreatePanel("PauseBox", pauseObj.transform, _cardFrameSprite != null ? Color.white : BgPanel);
+            if (_cardFrameSprite != null)
+            {
+                Image img = pauseBox.GetComponent<Image>();
+                img.sprite = _cardFrameSprite;
+                img.type = Image.Type.Sliced;
+                img.pixelsPerUnitMultiplier = 2f;
+            }
+            else
+            {
+                AddOutline(pauseBox, BorderBronze, 2f);
+            }
             SetAnchoredSize(pauseBox.GetComponent<RectTransform>(), 480, 480);
-            AddOutline(pauseBox, BorderBronze, 2f);
 
             TMP_Text pauseTitle = CreateText("Title", pauseBox.transform, "ПАУЗА", 36, FontStyles.Bold, TextParchment, TextAlignmentOptions.Center, "ui.pause.title");
-            SetRect(pauseTitle.rectTransform, 0, 1, 1, 1, new Vector2(20, -24), new Vector2(-20, -84));
+            SetRect(pauseTitle.rectTransform, 0, 1, 1, 1, new Vector2(20, -84), new Vector2(-20, -24));
 
-            Button pResume = CreateButton("Btn_Resume", pauseBox.transform, "Продолжить", AccentCrimson, TextParchment, 24, out TMP_Text pResTxt);
+            Button pResume = CreateStyledButton("Btn_Resume", pauseBox.transform, "Продолжить", _btnPrimarySprite, AccentCrimson, TextParchment, 24, out TMP_Text pResTxt);
             SetLocalizedKey(pResTxt, "ui.pause.resume");
-            AddOutline(pResume.gameObject, AccentGold, 2f);
-            SetRect(pResume.GetComponent<RectTransform>(), 0, 1, 1, 1, new Vector2(40, -104), new Vector2(-40, -172));
+            SetRect(pResume.GetComponent<RectTransform>(), 0, 1, 1, 1, new Vector2(40, -172), new Vector2(-40, -104));
 
-            Button pRestart = CreateButton("Btn_Restart", pauseBox.transform, "Заново", BgObsidian, TextParchment, 22, out TMP_Text pRstTxt);
+            Button pRestart = CreateStyledButton("Btn_Restart", pauseBox.transform, "Заново", _btnStandardSprite, BgObsidian, TextParchment, 22, out TMP_Text pRstTxt);
             SetLocalizedKey(pRstTxt, "ui.pause.restart");
-            AddOutline(pRestart.gameObject, BorderBronze, 1.5f);
-            SetRect(pRestart.GetComponent<RectTransform>(), 0, 1, 1, 1, new Vector2(40, -190), new Vector2(-40, -258));
+            SetRect(pRestart.GetComponent<RectTransform>(), 0, 1, 1, 1, new Vector2(40, -258), new Vector2(-40, -190));
 
-            Button pSettings = CreateButton("Btn_Settings", pauseBox.transform, "Настройки", BgObsidian, TextParchment, 22, out TMP_Text pSetTxt);
+            Button pSettings = CreateStyledButton("Btn_Settings", pauseBox.transform, "Настройки", _btnStandardSprite, BgObsidian, TextParchment, 22, out TMP_Text pSetTxt);
             SetLocalizedKey(pSetTxt, "ui.pause.settings");
-            AddOutline(pSettings.gameObject, BorderBronze, 1.5f);
-            SetRect(pSettings.GetComponent<RectTransform>(), 0, 1, 1, 1, new Vector2(40, -276), new Vector2(-40, -344));
+            SetRect(pSettings.GetComponent<RectTransform>(), 0, 1, 1, 1, new Vector2(40, -344), new Vector2(-40, -276));
 
-            Button pExit = CreateButton("Btn_Exit", pauseBox.transform, "В меню", BgDark, TextMuted, 22, out TMP_Text pExitTxt);
+            Button pExit = CreateStyledButton("Btn_Exit", pauseBox.transform, "В меню", _btnStandardSprite, BgDark, TextMuted, 22, out TMP_Text pExitTxt);
             SetLocalizedKey(pExitTxt, "ui.pause.exit");
-            AddOutline(pExit.gameObject, BorderMuted, 1.5f);
-            SetRect(pExit.GetComponent<RectTransform>(), 0, 1, 1, 1, new Vector2(40, -362), new Vector2(-40, -430));
+            SetRect(pExit.GetComponent<RectTransform>(), 0, 1, 1, 1, new Vector2(40, -430), new Vector2(-40, -362));
 
             // --- MODAL SETTINGS (Prefab Instance) ---
             GameObject settingsObj = (GameObject)PrefabUtility.InstantiatePrefab(settingsPrefab, safeArea.transform);
@@ -698,19 +1076,28 @@ namespace SilentBlade.Editor
             // --- MODAL RESULT ---
             GameObject resultObj = CreatePanel("Modal_Result", safeArea.transform, new Color(0, 0, 0, 0.80f));
             StretchFull(resultObj.GetComponent<RectTransform>());
-            GameObject resultBox = CreatePanel("ResultBox", resultObj.transform, BgPanel);
+            GameObject resultBox = CreatePanel("ResultBox", resultObj.transform, _cardFrameSprite != null ? Color.white : BgPanel);
+            if (_cardFrameSprite != null)
+            {
+                Image img = resultBox.GetComponent<Image>();
+                img.sprite = _cardFrameSprite;
+                img.type = Image.Type.Sliced;
+                img.pixelsPerUnitMultiplier = 2f;
+            }
+            else
+            {
+                AddOutline(resultBox, BorderBronze, 2f);
+            }
             SetAnchoredSize(resultBox.GetComponent<RectTransform>(), 660, 440);
-            AddOutline(resultBox, BorderBronze, 2f);
 
             TMP_Text rTitle = CreateText("Title", resultBox.transform, "ПОБЕДА", 42, FontStyles.Bold, AccentGold, TextAlignmentOptions.Center);
-            SetRect(rTitle.rectTransform, 0, 1, 1, 1, new Vector2(24, -24), new Vector2(-24, -92));
+            SetRect(rTitle.rectTransform, 0, 1, 1, 1, new Vector2(24, -92), new Vector2(-24, -24));
 
             TMP_Text rReward = CreateText("RewardSummary", resultBox.transform, "+100 G", 24, FontStyles.Bold, TextParchment, TextAlignmentOptions.Center);
-            SetRect(rReward.rectTransform, 0, 1, 1, 1, new Vector2(24, -104), new Vector2(-24, -160));
+            SetRect(rReward.rectTransform, 0, 1, 1, 1, new Vector2(24, -160), new Vector2(-24, -104));
 
-            Button rAdBtn = CreateButton("Btn_ResultAd", resultBox.transform, "×2 Золото (AdMob Test)", new Color(0.55f, 0.43f, 0.27f, 0.45f), TextParchment, 22, out TMP_Text rAdTxt);
-            AddOutline(rAdBtn.gameObject, AccentGold, 1.5f);
-            SetRect(rAdBtn.GetComponent<RectTransform>(), 0, 1, 1, 1, new Vector2(48, -186), new Vector2(-48, -264));
+            Button rAdBtn = CreateStyledButton("Btn_ResultAd", resultBox.transform, "Удвоить награду (×2 Золото)", _btnStandardSprite, new Color(0.55f, 0.43f, 0.27f, 0.45f), TextParchment, 22, out TMP_Text rAdTxt);
+            SetRect(rAdBtn.GetComponent<RectTransform>(), 0, 1, 1, 1, new Vector2(48, -264), new Vector2(-48, -186));
 
             GameObject rRow = new GameObject("ResultActions", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             rRow.transform.SetParent(resultBox.transform, false);
@@ -722,16 +1109,16 @@ namespace SilentBlade.Editor
             rLayout.childForceExpandWidth = true;
             rLayout.childForceExpandHeight = true;
 
-            Button rArenas = CreateButton("Btn_ResultArenas", rRow.transform, "Арены", BgObsidian, TextParchment, 22, out TMP_Text rArenasTxt);
+            Button rArenas = CreateStyledButton("Btn_ResultArenas", rRow.transform, "Арены", _btnStandardSprite, BgObsidian, TextParchment, 22, out TMP_Text rArenasTxt);
             SetLocalizedKey(rArenasTxt, "ui.menu.arenas");
-            AddOutline(rArenas.gameObject, BorderMuted, 1.5f);
 
-            Button rForge = CreateButton("Btn_ResultForge", rRow.transform, "Кузница", BgObsidian, TextParchment, 22, out TMP_Text rForgeTxt);
+            Button rForge = CreateStyledButton("Btn_ResultForge", rRow.transform, "Кузница", _btnStandardSprite, BgObsidian, TextParchment, 22, out TMP_Text rForgeTxt);
             SetLocalizedKey(rForgeTxt, "ui.menu.forge");
-            AddOutline(rForge.gameObject, BorderBronze, 1.5f);
 
-            Button rPrimary = CreateButton("Btn_ResultPrimary", rRow.transform, "Следующий", AccentCrimson, TextParchment, 24, out TMP_Text rPrimTxt);
-            AddOutline(rPrimary.gameObject, AccentGold, 2f);
+            Button rPrimary = CreateStyledButton("Btn_ResultPrimary", rRow.transform, "Следующий", _btnPrimarySprite, AccentCrimson, TextParchment, 24, out TMP_Text rPrimTxt);
+
+            // FPS Counter Overlay in Duel Scene (bottom center between touch controls)
+            CreateFpsOverlay(safeArea.transform, 0.5f, 0f, new Vector2(-80, 28), new Vector2(80, 72));
 
             // Wire Duel Controllers
             PauseModalView pauseView = pauseObj.AddComponent<PauseModalView>();
@@ -740,20 +1127,60 @@ namespace SilentBlade.Editor
             pauseObj.SetActive(false);
 
             CombatHUDController hud = hudGo.AddComponent<CombatHUDController>();
+            ResultModalView resultView = resultObj.AddComponent<ResultModalView>();
+
             hud.Configure(
                 pHpFill, pHpTrail, pHpTxt, blightFill, blightPct,
                 timerTxt, pDots, eDots, btnPause,
                 eNameTxt, arenaTxt, eHpFill, eHpTrail, eHpTxt, phase2Badge,
                 btnLeft, btnRight, btnBlock, btnLight, btnHeavy, btnDark,
-                pauseView);
+                pauseView, resultView);
             EditorUtility.SetDirty(hud);
 
-            ResultModalView resultView = resultObj.AddComponent<ResultModalView>();
             resultView.Configure(rTitle, rReward, rAdBtn, rAdTxt, rPrimary, rPrimTxt, rForge, rArenas, hud);
             EditorUtility.SetDirty(resultView);
             resultObj.SetActive(false);
 
             EditorSceneManager.SaveScene(scene, "Assets/_Game/Scenes/Scene_Duel.unity");
+        }
+
+        private static AudioClip LoadAudioClipByStem(string folder, string stem)
+        {
+            foreach (string ext in new[] { ".ogg", ".wav", ".mp3" })
+            {
+                string path = $"{folder}/{stem}{ext}";
+                if (File.Exists(path))
+                {
+                    return AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+                }
+            }
+            return null;
+        }
+
+        private static void CreateFpsOverlay(Transform parent, float anchorX, float anchorY, Vector2 offsetMin, Vector2 offsetMax)
+        {
+            GameObject fpsPill = CreatePanel("FpsCounterOverlay", parent, _pillSprite != null ? Color.white : BgObsidian);
+            Image img = fpsPill.GetComponent<Image>();
+            if (_pillSprite != null)
+            {
+                img.sprite = _pillSprite;
+                img.type = Image.Type.Sliced;
+                img.pixelsPerUnitMultiplier = 2f;
+            }
+            else
+            {
+                AddOutline(fpsPill, BorderBronze, 1f);
+            }
+            img.raycastTarget = false;
+            SetRect(fpsPill.GetComponent<RectTransform>(), anchorX, anchorY, anchorX, anchorY, offsetMin, offsetMax);
+
+            TMP_Text fpsText = CreateText("FpsText", fpsPill.transform, "60 FPS", 18, FontStyles.Bold, AccentGold, TextAlignmentOptions.Center);
+            fpsText.raycastTarget = false;
+            StretchFull(fpsText.rectTransform, 6);
+
+            FpsCounterOverlay overlay = fpsPill.AddComponent<FpsCounterOverlay>();
+            overlay.Configure(fpsText, fpsPill);
+            EditorUtility.SetDirty(overlay);
         }
 
         private static void RegisterBuildScenes()
@@ -808,17 +1235,72 @@ namespace SilentBlade.Editor
             return go;
         }
 
-        private static GameObject CreateCurrencyPill(string name, Transform parent, string key, string defaultLabel, Color accent, out TMP_Text valueText)
+        private static GameObject CreateCurrencyPill(string name, Transform parent, string key, string defaultLabel, Color accent, Sprite iconSprite, out TMP_Text valueText)
         {
-            GameObject pill = CreatePanel(name, parent, BgObsidian);
-            AddOutline(pill, BorderBronze, 1.5f);
+            GameObject pill = CreatePanel(name, parent, _pillSprite != null ? Color.white : BgObsidian);
+            Image img = pill.GetComponent<Image>();
+            if (_pillSprite != null)
+            {
+                img.sprite = _pillSprite;
+                img.type = Image.Type.Sliced;
+                img.pixelsPerUnitMultiplier = 2f;
+            }
+            else
+            {
+                AddOutline(pill, BorderBronze, 1.5f);
+            }
 
-            TMP_Text lbl = CreateText("Label", pill.transform, defaultLabel, 20, FontStyles.Normal, accent, TextAlignmentOptions.Left, key);
-            SetRect(lbl.rectTransform, 0, 0, 0.6f, 1, new Vector2(16, 0), new Vector2(0, 0));
+            float labelLeft = 18f;
+            if (iconSprite != null)
+            {
+                GameObject iconGo = CreatePanel("Icon", pill.transform, Color.white);
+                Image iconImg = iconGo.GetComponent<Image>();
+                iconImg.sprite = iconSprite;
+                iconImg.preserveAspect = true;
+                iconImg.raycastTarget = false;
+                SetRect(iconGo.GetComponent<RectTransform>(), 0, 0.5f, 0, 0.5f, new Vector2(16, -15), new Vector2(46, 15));
+                labelLeft = 54f;
+            }
+
+            TMP_Text lbl = CreateText("Label", pill.transform, defaultLabel, 19, FontStyles.Normal, accent, TextAlignmentOptions.Left, key);
+            SetRect(lbl.rectTransform, 0, 0, 0.65f, 1, new Vector2(labelLeft, 0), new Vector2(0, 0));
 
             valueText = CreateText("Value", pill.transform, "150", 22, FontStyles.Bold, TextParchment, TextAlignmentOptions.Right);
-            SetRect(valueText.rectTransform, 0.5f, 0, 1, 1, new Vector2(0, 0), new Vector2(-16, 0));
+            SetRect(valueText.rectTransform, 0.58f, 0, 1, 1, new Vector2(0, 0), new Vector2(-18, 0));
             return pill;
+        }
+
+        private static GameObject CreateBackdropImage(string name, Transform parent, Sprite sprite, Color tint)
+        {
+            GameObject go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(AspectRatioFitter));
+            go.transform.SetParent(parent, false);
+            StretchFull(go.GetComponent<RectTransform>());
+            Image img = go.GetComponent<Image>();
+            img.sprite = sprite;
+            img.color = tint;
+            AspectRatioFitter fitter = go.GetComponent<AspectRatioFitter>();
+            fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            fitter.aspectRatio = 16f / 9f;
+            return go;
+        }
+
+        private static Button CreateStyledButton(string name, Transform parent, string text, Sprite sprite, Color fallbackBg, Color textColor, float fontSize, out TMP_Text tmpText)
+        {
+            Color bg = sprite != null ? Color.white : fallbackBg;
+            Button btn = CreateButton(name, parent, text, bg, textColor, fontSize, out tmpText);
+            Image img = btn.GetComponent<Image>();
+            if (sprite != null)
+            {
+                img.sprite = sprite;
+                img.type = Image.Type.Sliced;
+                img.pixelsPerUnitMultiplier = 2f;
+            }
+            else
+            {
+                AddOutline(btn.gameObject, BorderBronze, 1.5f);
+            }
+            btn.gameObject.AddComponent<UIButtonJuice>();
+            return btn;
         }
 
         private static Button CreateButton(string name, Transform parent, string text, Color bg, Color textColor, float fontSize, out TMP_Text tmpText)
@@ -955,8 +1437,14 @@ namespace SilentBlade.Editor
         {
             rt.anchorMin = new Vector2(minX, minY);
             rt.anchorMax = new Vector2(maxX, maxY);
-            rt.offsetMin = offsetMin;
-            rt.offsetMax = offsetMax;
+            float left = offsetMin.x;
+            float right = offsetMax.x;
+            float bottom = offsetMin.y;
+            float top = offsetMax.y;
+            if (Mathf.Approximately(minX, maxX) && left > right) (left, right) = (right, left);
+            if (Mathf.Approximately(minY, maxY) && bottom > top) (bottom, top) = (top, bottom);
+            rt.offsetMin = new Vector2(left, bottom);
+            rt.offsetMax = new Vector2(right, top);
         }
     }
 }
