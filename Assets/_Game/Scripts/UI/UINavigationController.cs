@@ -44,7 +44,14 @@ namespace SilentBlade.UI
                 AudioManager.Instance.PlayMenuMusic();
                 AudioManager.Instance.SetPausedDucking(false);
             }
-            ShowMainMenu();
+
+            string pending = GameSessionState.Instance != null ? GameSessionState.Instance.PendingMenuPanel : null;
+            if (GameSessionState.Instance != null) GameSessionState.Instance.PendingMenuPanel = null;
+
+            if (pending == "arenas") ShowArenas();
+            else if (pending == "forge") ShowForge();
+            else ShowMainMenu();
+
             RefreshCurrencies();
         }
 

@@ -1,0 +1,198 @@
+using SilentBlade.Ads;
+using SilentBlade.Core;
+using SilentBlade.Data;
+using SilentBlade.Localization;
+using SilentBlade.Save;
+using TMPro;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+namespace SilentBlade.UI
+{
+    /// <summary>
+    /// End-of-duel Victory / Defeat modal with strict AdMob callback rewards (2x Gold / Second Wind).
+    /// </summary>
+    public class ResultModalView : MonoBehaviour
+    {
+        [SerializeField] private TMP_Text titleLabel;
+        [SerializeField] private TMP_Text rewardLabel;
+        [SerializeField] private Button btnAdReward;
+        [SerializeField] private TMP_Text adRewardLabel;
+        [SerializeField] private Button btnPrimary;
+        [SerializeField] private TMP_Text primaryLabel;
+        [SerializeField] private Button btnForge;
+        [SerializeField] private Button btnArenas;
+        [SerializeField] private CombatHUDController combatHud;
+        [SerializeField] private string mainMenuSceneName = "Scene_MainMenu";
+
+        private bool _isVictory;
+        private bool _adClaimedThisMatch;
+        private bool _secondWindUsedThisMatch;
+
+        public void Configure(
+            TMP_Text title,
+            TMP_Text reward,
+            Button adBtn,
+            TMP_Text adText,
+            Button primaryBtn,
+            TMP_Text primaryText,
+            Button forgeBtn,
+            Button arenasBtn,
+            CombatHUDController hud)
+        {
+            titleLabel = title;
+            rewardLabel = reward;
+            btnAdReward = adBtn;
+            adRewardLabel = adText;
+            btnPrimary = primaryBtn;
+            primaryLabel = primaryText;
+            btnForge = forgeBtn;
+            btnArenas = arenasBtn;
+            combatHud = hud;
+        }
+
+        private void Awake()
+        {
+            CombatEvents.OnDuelFinished += HandleDuelFinished;
+        }
+
+        private void OnDestroy()
+        {
+            CombatEvents.OnDuelFinished -= HandleDuelFinished;
+        }
+
+        private void OnEnable()
+        {
+            if (btnAdReward != null) btnAdReward.onClick.AddListener(HandleAdReward);
+            if (btnPrimary != null) btnPrimary.onClick.AddListener(HandlePrimary);
+            if (btnForge != null) btnForge.onClick.AddListener(() => GoToMenuPanel("forge"));
+            if (btnArenas != null) btnArenas.onClick.AddListener(() => GoToMenuPanel("arenas"));
+            if (LocalizationManager.Instance != null) LocalizationManager.Instance.OnLanguageChanged += OnLangChanged;
+        }
+
+        private void OnDisable()
+        {
+            if (btnAdReward != null) btnAdReward.onClick.RemoveListener(HandleAdReward);
+            if (btnPrimary != null) btnPrimary.onClick.RemoveListener(HandlePrimary);
+            if (btnForge != null) btnForge.onClick.RemoveAllListeners();
+            if (btnArenas != null) btnArenas.onClick.RemoveAllListeners();
+            if (LocalizationManager.Instance != null) LocalizationManager.Instance.OnLanguageChanged -= OnLangChanged;
+        }
+
+        private void HandleDuelFinished(bool victory)
+        {
+            _isVictory = victory;
+            OpponentData opp = GameSessionState.Instance != null ? GameSessionState.Instance.SelectedOpponent : null;
+            if (victory && opp != null && SaveManager.Instance != null)
+            {
+                SaveManager.Instance.AddGold(opp.goldReward);
+                SaveManager.Instance.AddShards(opp.shardReward);
+                int count = GameSessionState.Instance.Opponents.Count;
+                SaveManager.Instance.MarkOpponentDefeated(opp.id, count);
+            }
+
+            gameObject.SetActive(true);
+            Refresh();
+        }
+
+        private void OnLangChanged(LanguageCode _) => Refresh();
+
+        public void Refresh()
+        {
+            if (LocalizationManager.Instance == null) return;
+            OpponentData opp = GameSessionState.Instance != null ? GameSessionState.Instance.SelectedOpponent : null;
+
+            if (titleLabel != null)
+            {
+                titleLabel.text = LocalizationManager.Instance.Get(_isVictory ? "ui.result.victory" : "ui.result.defeat");
+                titleLabel.color = _isVictory
+                    ? new Color(0.90f, 0.72f, 0.36f, 1f)
+                    : new Color(0.72f, 0.16f, 0.18f, 1f);
+            }
+
+            if (rewardLabel != null && opp != null)
+            {
+                string oppName = LocalizationManager.Instance.Get(opp.nameKey);
+                rewardLabel.text = _isVictory
+                    ? $"{oppName} · +{opp.goldReward} G · +{opp.shardReward} S"
+                    : $"{oppName} · +0 G";
+            }
+
+            if (_isVictory)
+            {
+                if (btnAdReward != null) btnAdReward.interactable = !_adClaimedThisMatch;
+                if (adRewardLabel != null)
+                {
+                    adRewardLabel.text = LocalizationManager.Instance.Get(
+                        _adClaimedThisMatch ? "ui.result.claimed" : "ui.result.double_gold");
+                }
+                if (primaryLabel != null) primaryLabel.text = LocalizationManager.Instance.Get("ui.result.next");
+            }
+            else
+            {
+                if (btnAdReward != null) btnAdReward.interactable = !_secondWindUsedThisMatch;
+                if (adRewardLabel != null)
+                {
+                    adRewardLabel.text = LocalizationManager.Instance.Get(
+                        _secondWindUsedThisMatch ? "ui.result.claimed" : "ui.result.second_wind");
+                }
+                if (primaryLabel != null) primaryLabel.text = LocalizationManager.Instance.Get("ui.result.retry");
+            }
+        }
+
+        private void HandleAdReward()
+        {
+            CombatEvents.RaiseUiClick();
+            if (AdMobTestRewardedService.Instance == null) return;
+            OpponentData opp = GameSessionState.Instance != null ? GameSessionState.Instance.SelectedOpponent : null;
+
+            if (_isVictory && !_adClaimedThisMatch)
+            {
+                if (btnAdReward != null) btnAdReward.interactable = false;
+                AdMobTestRewardedService.Instance.ShowRewardedAd(
+                    onRewardEarned: () =>
+                    {
+                        _adClaimedThisMatch = true;
+                        if (opp != null) SaveManager.Instance?.AddGold(opp.goldReward);
+                        CombatEvents.RaiseUpgradePurchased();
+                        Refresh();
+                    },
+                    onClosedWithoutReward: Refresh);
+            }
+            else if (!_isVictory && !_secondWindUsedThisMatch)
+            {
+                if (btnAdReward != null) btnAdReward.interactable = false;
+                AdMobTestRewardedService.Instance.ShowRewardedAd(
+                    onRewardEarned: () =>
+                    {
+                        _secondWindUsedThisMatch = true;
+                        gameObject.SetActive(false);
+                        combatHud?.ApplySecondWindRestore(0.4f);
+                    },
+                    onClosedWithoutReward: Refresh);
+            }
+        }
+
+        private void HandlePrimary()
+        {
+            CombatEvents.RaiseUiClick();
+            if (_isVictory && GameSessionState.Instance != null)
+            {
+                int currentId = GameSessionState.Instance.SelectedOpponent != null
+                    ? GameSessionState.Instance.SelectedOpponent.id
+                    : 0;
+                int nextId = Mathf.Min(currentId + 1, Mathf.Max(0, GameSessionState.Instance.Opponents.Count - 1));
+                GameSessionState.Instance.SelectOpponent(nextId);
+            }
+            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        }
+
+        private void GoToMenuPanel(string panelKey)
+        {
+            CombatEvents.RaiseUiClick();
+            if (GameSessionState.Instance != null) GameSessionState.Instance.PendingMenuPanel = panelKey;
+            SceneManager.LoadScene(mainMenuSceneName);
+        }
+    }
+}
