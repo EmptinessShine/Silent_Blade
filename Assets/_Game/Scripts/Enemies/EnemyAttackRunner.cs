@@ -81,6 +81,7 @@ namespace SilentBlade.Enemies
             Stage = AttackStage.None;
             _attack = null;
             _stageRemaining = 0f;
+            _contactResolved = false;
         }
 
         public void ResetAttacks()
@@ -98,7 +99,7 @@ namespace SilentBlade.Enemies
             if ((targetPosition.x - _motor.Position.x) * _motor.FacingDirection < 0f || !IsInRange(targetPosition)) return;
 
             _contactResolved = true;
-            if (target.ReceiveHit(new HitInfo(_combatant.OpponentData.baseDamage)).WasApplied)
+            if (target.ReceiveHit(new HitInfo(_combatant.OpponentData.baseDamage, _combatant)).WasApplied)
             {
                 SuccessfulHitCount++;
             }

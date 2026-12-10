@@ -587,6 +587,9 @@ MonoBehaviour:
   rightWall: {fileID: 333}
   maxHealth: 100
   moveSpeed: 5.5
+  strikeDamage: 20
+  strikeRange: 1.6
+  strikeWindup: 0.22
 --- !u!50 &603
 Rigidbody2D:
   m_ObjectHideFlags: 0

@@ -5,6 +5,8 @@ namespace SilentBlade.Enemies
         Patrol,
         Chase,
         Attack,
-        Dead
+        Dead,
+        Block,
+        Retreat
     }
 }

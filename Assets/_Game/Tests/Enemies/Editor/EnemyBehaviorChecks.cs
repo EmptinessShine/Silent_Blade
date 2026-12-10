@@ -12,15 +12,29 @@ using Object = UnityEngine.Object;
 
 namespace SilentBlade.Tests.Enemies
 {
-    public static class EnemyBehaviorChecks
+    public static partial class EnemyBehaviorChecks
     {
         private const string ScenePath = "Assets/_Game/Tests/Enemies/Scenes/Scene_EnemyAITest.unity";
         private const string RunKey = "SilentBlade.EnemyBehaviorChecks.Run";
         private const string ResultKey = "SilentBlade.EnemyBehaviorChecks.Result";
+        private const string SuiteKey = "SilentBlade.EnemyBehaviorChecks.Suite";
         private static readonly WaitForFixedUpdate FixedStep = new WaitForFixedUpdate();
 
+        private enum Suite { Behavior, Tactics, All }
+
         [MenuItem("Silent Blade/Tests/Run Enemy Behavior Checks (Play Mode)")]
-        public static void Run()
+        public static void Run() => StartChecks(Suite.Behavior);
+
+        [MenuItem("Silent Blade/Tests/Run Enemy Tactical Checks (Play Mode)")]
+        public static void RunTactics() => StartChecks(Suite.Tactics);
+
+        public static void RunAll()
+        {
+            EnemyFoundationChecks.Run();
+            StartChecks(Suite.All);
+        }
+
+        private static void StartChecks(Suite suite)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
                 throw new InvalidOperationException("Exit Play Mode before starting the checks.");
@@ -31,6 +45,7 @@ namespace SilentBlade.Tests.Enemies
 
             SessionState.SetBool(RunKey, true);
             SessionState.SetInt(ResultKey, 1);
+            SessionState.SetInt(SuiteKey, (int)suite);
             RestoreCallback();
             EditorApplication.EnterPlaymode();
         }
@@ -50,7 +65,8 @@ namespace SilentBlade.Tests.Enemies
                 try
                 {
                     var fixture = new Fixture();
-                    fixture.Player.StartCoroutine(Observe(Sequence(fixture)));
+                    var suite = (Suite)SessionState.GetInt(SuiteKey, (int)Suite.Behavior);
+                    fixture.Player.StartCoroutine(Observe(RunSelectedChecks(fixture, suite)));
                 }
                 catch (Exception error)
                 {
@@ -63,8 +79,15 @@ namespace SilentBlade.Tests.Enemies
                 SessionState.EraseBool(RunKey);
                 int result = SessionState.GetInt(ResultKey, 1);
                 SessionState.EraseInt(ResultKey);
+                SessionState.EraseInt(SuiteKey);
                 if (Application.isBatchMode) EditorApplication.Exit(result);
             }
+        }
+
+        private static IEnumerator RunSelectedChecks(Fixture fixture, Suite suite)
+        {
+            if (suite != Suite.Tactics) yield return Sequence(fixture);
+            if (suite != Suite.Behavior) yield return TacticalSequence(fixture);
         }
 
         // Drive nested checks so an assertion failure exits batch mode with a nonzero status.
@@ -322,6 +345,20 @@ namespace SilentBlade.Tests.Enemies
                 Vector2 position = new Vector2(Enemy.Position.x + offsetFromEnemy, _playerBody.position.y);
                 _playerBody.position = position;
                 _playerBody.MovePosition(position);
+            }
+
+            public void PlacePlayerRelativeToFacing(float frontOffset)
+            {
+                PlacePlayer(frontOffset * Enemy.FacingDirection);
+                Player.GetComponent<EnemyMotor2D>().FaceTowards(Enemy.Position.x);
+            }
+
+            public void PlaceEnemy(float x)
+            {
+                Rigidbody2D body = Enemy.GetComponent<Rigidbody2D>();
+                Vector2 position = new Vector2(x, body.position.y);
+                body.position = position;
+                body.MovePosition(position);
             }
         }
     }

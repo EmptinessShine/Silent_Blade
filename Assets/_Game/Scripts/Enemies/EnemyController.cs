@@ -1,3 +1,4 @@
+using System;
 using SilentBlade.Combat.Prototype;
 using SilentBlade.Data;
 using UnityEngine;
@@ -14,12 +15,25 @@ namespace SilentBlade.Enemies
         private EnemyAttackRunner _attacks;
         private ICombatTarget _target;
         private int _patrolDirection = 1;
+        private readonly System.Random _random = new System.Random();
+        private Func<float> _tacticalRoll;
+        private int _lastIncomingOpportunity;
+        private float _tacticRemaining;
+        private int _retreatDirection;
+        private bool _blockHadContact;
+        private bool _counterattackPending;
 
         public EnemyState State { get; private set; }
         public EnemyBehaviorProfile Behavior => behavior;
         public EnemyAttackRunner.AttackStage AttackStage => _attacks.Stage;
         public float CooldownRemaining => _attacks.CooldownRemaining;
         public int SuccessfulHitCount => _attacks.SuccessfulHitCount;
+        public float BlockRemaining => State == EnemyState.Block ? _tacticRemaining : 0f;
+        public float BlockCooldownRemaining { get; private set; }
+        public float RetreatCooldownRemaining { get; private set; }
+        public int SuccessfulBlocks { get; private set; }
+        public int CounterattackCount { get; private set; }
+        public int RetreatCount { get; private set; }
 
         private void Awake()
         {
@@ -34,10 +48,58 @@ namespace SilentBlade.Enemies
         {
             _combatant.Died -= EnterDead;
             _attacks.Cancel();
+            CancelTactics();
+            State = _combatant.IsAlive ? EnemyState.Patrol : EnemyState.Dead;
             _motor.Stop();
         }
 
-        public void AssignTarget(ICombatTarget target) => _target = target;
+        public void AssignTarget(ICombatTarget target)
+        {
+            if (ReferenceEquals(_target, target)) return;
+            _target = target;
+            _lastIncomingOpportunity = 0;
+            _counterattackPending = false;
+        }
+
+        // An optional test source keeps these rolls independent of UnityEngine.Random.
+        public void SetTacticalRandomSource(Func<float> nextRoll) => _tacticalRoll = nextRoll;
+
+        // Opportunity IDs increase per assigned target and restart on a full scenario reset.
+        public bool NotifyIncomingAttack(ICombatTarget attacker, int opportunityId)
+        {
+            if (attacker == null || !ReferenceEquals(attacker, LivingTarget()) || opportunityId <= _lastIncomingOpportunity)
+                return false;
+
+            _lastIncomingOpportunity = opportunityId;
+            if (!isActiveAndEnabled || !_combatant.IsAlive || behavior == null ||
+                (State != EnemyState.Patrol && State != EnemyState.Chase) || BlockCooldownRemaining > 0f ||
+                !IsFrontal(attacker) || !_attacks.IsInRange(attacker.Position) || !Roll(_combatant.OpponentData.blockChance))
+                return false;
+
+            State = EnemyState.Block;
+            _tacticRemaining = behavior.BlockDuration;
+            _blockHadContact = false;
+            _counterattackPending = false;
+            _motor.Stop();
+            return true;
+        }
+
+        internal bool TryBlockHit(ICombatTarget source, out float reduction)
+        {
+            reduction = 0f;
+            if (State != EnemyState.Block || _tacticRemaining <= 0f || source == null ||
+                !ReferenceEquals(source, LivingTarget()) || !IsFrontal(source)) return false;
+
+            reduction = behavior.BlockDamageReduction;
+            SuccessfulBlocks++;
+            if (!_blockHadContact)
+            {
+                _blockHadContact = true;
+                _counterattackPending = Roll(behavior.CounterattackChance);
+            }
+
+            return true;
+        }
 
         public void ResetEnemy()
         {
@@ -45,6 +107,11 @@ namespace SilentBlade.Enemies
             _attacks.ResetAttacks();
             _motor.ResetPose();
             _patrolDirection = 1;
+            _lastIncomingOpportunity = 0;
+            CancelTactics();
+            SuccessfulBlocks = 0;
+            CounterattackCount = 0;
+            RetreatCount = 0;
             State = _combatant.IsAlive ? EnemyState.Patrol : EnemyState.Dead;
         }
 
@@ -62,12 +129,26 @@ namespace SilentBlade.Enemies
 
             ICombatTarget target = LivingTarget();
             float step = Time.fixedDeltaTime;
+            BlockCooldownRemaining = Mathf.Max(0f, BlockCooldownRemaining - step);
+            RetreatCooldownRemaining = Mathf.Max(0f, RetreatCooldownRemaining - step);
             _attacks.Advance(step, target);
             if (State == EnemyState.Dead) return;
 
             if (State == EnemyState.Attack)
             {
                 if (_attacks.Stage == EnemyAttackRunner.AttackStage.None) State = EnemyState.Chase;
+                return;
+            }
+
+            if (State == EnemyState.Block)
+            {
+                AdvanceBlock(target, step);
+                return;
+            }
+
+            if (State == EnemyState.Retreat)
+            {
+                AdvanceRetreat(target, data, step);
                 return;
             }
 
@@ -83,6 +164,16 @@ namespace SilentBlade.Enemies
 
             Vector2 targetPosition = target.Position;
             _motor.FaceTowards(targetPosition.x);
+            if (CanStartRetreat(distance))
+            {
+                _retreatDirection = -_motor.FacingDirection;
+                State = EnemyState.Retreat;
+                _tacticRemaining = behavior.RetreatDuration;
+                RetreatCount++;
+                AdvanceRetreat(target, data, step);
+                return;
+            }
+
             if (_attacks.IsInRange(targetPosition))
             {
                 _motor.Stop();
@@ -100,12 +191,84 @@ namespace SilentBlade.Enemies
 
         private ICombatTarget LivingTarget()
         {
-            if (_target == null || (_target is Object unityObject && unityObject == null) || !_target.IsAlive)
+            if (_target == null || (_target is UnityEngine.Object unityObject && unityObject == null) || !_target.IsAlive)
             {
                 return null;
             }
 
             return _target;
+        }
+
+        private bool IsFrontal(ICombatTarget target) =>
+            (target.Position.x - _motor.Position.x) * _motor.FacingDirection > 0.001f;
+
+        private bool Roll(float chance) => chance > 0f && (_tacticalRoll?.Invoke() ?? (float)_random.NextDouble()) < chance;
+
+        private void AdvanceBlock(ICombatTarget target, float step)
+        {
+            _tacticRemaining = Mathf.Max(0f, _tacticRemaining - step);
+            if (target != null && _tacticRemaining > 0f) return;
+
+            bool wantsCounterattack = _counterattackPending;
+            _tacticRemaining = 0f;
+            _counterattackPending = false;
+            _blockHadContact = false;
+            BlockCooldownRemaining = behavior.BlockCooldown;
+            State = TrackingState(target);
+
+            if (!wantsCounterattack || State != EnemyState.Chase || !_attacks.IsReady || !_attacks.IsInRange(target.Position)) return;
+            _motor.FaceTowards(target.Position.x);
+            if (_attacks.TryStart(behavior.BasicAttack))
+            {
+                State = EnemyState.Attack;
+                CounterattackCount++;
+            }
+        }
+
+        private bool CanStartRetreat(float distance)
+        {
+            if (RetreatCooldownRemaining > 0f || distance > behavior.RetreatTriggerDistance) return false;
+            float x = _motor.Position.x;
+            if (Mathf.Abs(_motor.ClampX(x - _motor.FacingDirection) - x) > 0.001f) return true;
+
+            RetreatCooldownRemaining = behavior.RetreatCooldown;
+            return false;
+        }
+
+        private void AdvanceRetreat(ICombatTarget target, OpponentData data, float step)
+        {
+            float x = _motor.Position.x;
+            float speed = data.chaseSpeed * behavior.RetreatSpeedMultiplier;
+            float destination = _motor.ClampX(x + _retreatDirection * speed * Mathf.Min(step, _tacticRemaining));
+            EnemyState trackingState = TrackingState(target);
+            if (trackingState == EnemyState.Patrol || _tacticRemaining <= 0f ||
+                (target.Position.x - x) * _retreatDirection > 0.001f || Mathf.Abs(destination - x) <= 0.0001f)
+            {
+                _tacticRemaining = 0f;
+                _retreatDirection = 0;
+                RetreatCooldownRemaining = behavior.RetreatCooldown;
+                State = trackingState;
+                _motor.Stop();
+                return;
+            }
+
+            _motor.StepTowards(destination, speed, step);
+            _tacticRemaining = Mathf.Max(0f, _tacticRemaining - step);
+        }
+
+        private EnemyState TrackingState(ICombatTarget target) =>
+            target != null && (target.Position - _motor.Position).sqrMagnitude <= behavior.TargetLossRange * behavior.TargetLossRange
+                ? EnemyState.Chase
+                : EnemyState.Patrol;
+
+        private void CancelTactics()
+        {
+            _tacticRemaining = 0f;
+            _retreatDirection = 0;
+            _counterattackPending = false;
+            _blockHadContact = false;
+            BlockCooldownRemaining = 0f;
+            RetreatCooldownRemaining = 0f;
         }
 
         private void Patrol(OpponentData data, float step)
@@ -127,6 +290,7 @@ namespace SilentBlade.Enemies
         {
             State = EnemyState.Dead;
             _attacks.Cancel();
+            CancelTactics();
             _motor.Stop();
         }
 

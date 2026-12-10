@@ -19,3 +19,11 @@ MonoBehaviour:
     windupSeconds: 0.4
     activeSeconds: 0.12
     recoverySeconds: 0.36
+  blockDuration: 0.5
+  blockDamageReduction: 0.6
+  blockCooldown: 1.8
+  counterattackChance: 0.45
+  retreatTriggerDistance: 0.65
+  retreatDuration: 0.35
+  retreatSpeedMultiplier: 0.8
+  retreatCooldown: 3

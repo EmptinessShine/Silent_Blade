@@ -10,6 +10,7 @@ namespace SilentBlade.Enemies
         [SerializeField] private OpponentData opponentData;
 
         private EnemyMotor2D _motor;
+        private EnemyController _controller;
 
         public OpponentData OpponentData => opponentData;
         public int MaxHealth { get; private set; }
@@ -24,6 +25,7 @@ namespace SilentBlade.Enemies
         private void Awake()
         {
             _motor = GetComponent<EnemyMotor2D>();
+            _controller = GetComponent<EnemyController>();
             ResetHealth();
         }
 
@@ -34,17 +36,22 @@ namespace SilentBlade.Enemies
                 return default;
             }
 
-            int damageApplied = Mathf.Min(hit.Damage, CurrentHealth);
+            float reduction = 0f;
+            bool blocked = _controller != null && _controller.TryBlockHit(hit.Source, out reduction);
+            int damage = blocked
+                ? (int)Math.Round(hit.Damage * (1d - reduction), MidpointRounding.AwayFromZero)
+                : hit.Damage;
+            int damageApplied = Mathf.Min(damage, CurrentHealth);
             CurrentHealth -= damageApplied;
             bool killed = !IsAlive;
 
-            HealthChanged?.Invoke(CurrentHealth, MaxHealth);
+            if (damageApplied > 0) HealthChanged?.Invoke(CurrentHealth, MaxHealth);
             if (killed)
             {
                 Died?.Invoke();
             }
 
-            return new HitResult(damageApplied, killed);
+            return new HitResult(damageApplied, killed, blocked);
         }
 
         public void ResetHealth()
