@@ -67,4 +67,8 @@
 ---
 
 ## Zhuzbai Damir (`Enemies + AI`)
-*(To be filled with Enemy FSM, Boss phases, and Arena decisions.)*
+
+### 1. Enemy Foundation, Health System & Isolated Testing (`EnemyCombatant`, `ICombatTarget`, `OpponentData`)
+- **My decision & step:** I built the first enemy, Possessed Guard, in `Scene_EnemyAITest` so I could develop and test it separately from the main game. I reused the existing `Opponent_01` asset and its `OpponentData` for the enemy's stats. I made a reusable enemy prefab with temporary sprites in a separate `Visual` child. This lets me replace the sprites later without changing the health code.
+- **How I directed AI / problems encountered:** I asked AI to help build and test only the enemy foundation. During automated testing, the first Unity run could not connect to the licensing service. A later run failed when the Asset Database tried to reserve shared memory. I used a separate project copy with access to the local licensing service and ran Unity with one job worker and one asset import worker.
+- **What I changed & verified:** I added `ICombatTarget`, `HitInfo`, `HitResult`, and `EnemyCombatant`. The enemy starts with full HP from `OpponentData`. Valid damage lowers HP to a minimum of zero. The enemy sends one death notification per life and ignores damage after death. Reset restores full HP and lets the enemy take damage again. I opened the test scene myself, checked that the reset restored full HP, and ran the automated checks in Unity `6000.6.7f1`. The project compiled without C# errors, and all seven checks passed. Integration with Yelnur's Player system is still pending.
