@@ -13,5 +13,10 @@ namespace SilentBlade.Data
         public float WindupSeconds => Mathf.Max(0.01f, windupSeconds);
         public float ActiveSeconds => Mathf.Max(0.01f, activeSeconds);
         public float RecoverySeconds => Mathf.Max(0.01f, recoverySeconds);
+
+        // Validate serialized values before the public duration getters clamp them.
+        internal bool IsValid => float.IsFinite(windupSeconds) && windupSeconds > 0f &&
+            float.IsFinite(activeSeconds) && activeSeconds > 0f &&
+            float.IsFinite(recoverySeconds) && recoverySeconds > 0f;
     }
 }

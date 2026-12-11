@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using SilentBlade.Combat.Prototype;
 using SilentBlade.Data;
 using UnityEngine;
@@ -11,11 +12,20 @@ namespace SilentBlade.Enemies
 
         private EnemyCombatant _combatant;
         private EnemyMotor2D _motor;
-        private EnemyAttackDefinition _attack;
-        private float _stageRemaining;
+        private EnemyController _controller;
+        private IReadOnlyList<EnemyAttackDefinition> _followUps;
+        private ICombatTarget _sequenceTarget;
+        private float _stageRemaining, _stageDuration;
         private bool _contactResolved;
 
         public AttackStage Stage { get; private set; }
+        // Zero-based while running. Idle has no current element.
+        public int CurrentAttackIndex { get; private set; } = -1;
+        public int AttackCount { get; private set; }
+        public EnemyAttackDefinition CurrentAttackDefinition { get; private set; }
+        public float StageProgress => _stageDuration > 0f
+            ? Mathf.Clamp01(1f - _stageRemaining / _stageDuration) : 0f;
+        public int CompletedSequenceCount { get; private set; }
         public float CooldownRemaining { get; private set; }
         public int SuccessfulHitCount { get; private set; }
         public bool IsReady => Stage == AttackStage.None && CooldownRemaining <= 0f;
@@ -24,30 +34,72 @@ namespace SilentBlade.Enemies
         {
             _combatant = GetComponent<EnemyCombatant>();
             _motor = GetComponent<EnemyMotor2D>();
+            _controller = GetComponent<EnemyController>();
         }
 
         public bool IsInRange(Vector2 targetPosition)
         {
-            float range = Mathf.Max(0f, _combatant.OpponentData.attackRange);
+            var data = _combatant.OpponentData;
+            var profile = _controller != null ? _controller.Behavior : null;
+            float range = profile != null ? profile.AttackRange(data) : Mathf.Max(0f, data.attackRange);
             return (targetPosition - _motor.Position).sqrMagnitude <= range * range;
         }
 
-        public bool TryStart(EnemyAttackDefinition attack)
+        public bool TryStart(EnemyAttackDefinition attack) => TryStart(attack, null);
+
+        public bool TryStart(EnemyAttackDefinition attack, IReadOnlyList<EnemyAttackDefinition> followUps)
         {
-            if (!IsReady || !_combatant.IsAlive || attack == null) return false;
-            _attack = attack;
-            Stage = AttackStage.Windup;
-            _stageRemaining = attack.WindupSeconds;
-            _contactResolved = false;
+            if (!IsReady || !_combatant.IsAlive || attack == null || !attack.IsValid) return false;
+            int count = followUps?.Count ?? 0;
+            for (int i = 0; i < count; i++)
+                if (followUps[i] == null || !followUps[i].IsValid) return false;
+
+            _followUps = followUps;
+            AttackCount = 1 + count;
+            BeginElement(attack);
             return true;
         }
 
+        private void BeginElement(EnemyAttackDefinition attack)
+        {
+            CurrentAttackIndex++;
+            CurrentAttackDefinition = attack;
+            _contactResolved = false;
+            BeginStage(AttackStage.Windup, attack.WindupSeconds);
+        }
+
+        private void BeginStage(AttackStage stage, float duration)
+        {
+            Stage = stage;
+            _stageRemaining = _stageDuration = duration;
+        }
+
+        private bool CanContinue(ICombatTarget target) =>
+            _combatant.IsAlive && target != null && !(target is Object obj && obj == null) &&
+            target.IsAlive && (_sequenceTarget == null || ReferenceEquals(_sequenceTarget, target));
+
         public void Advance(float seconds, ICombatTarget target)
         {
+            if (!float.IsFinite(seconds) || seconds < 0f) return;
             while (Stage != AttackStage.None)
             {
-                if (Stage == AttackStage.Active) TryHit(target);
-                if (Stage == AttackStage.None) return;
+                if (!CanContinue(target) || !CurrentAttackDefinition.IsValid)
+                {
+                    Cancel();
+                    return;
+                }
+                _sequenceTarget = target;
+                if (Stage == AttackStage.Active)
+                {
+                    TryHit(target);
+                    // ReceiveHit can kill a fighter or synchronously cancel the sequence.
+                    if (Stage == AttackStage.None) return;
+                    if (!CanContinue(target))
+                    {
+                        Cancel();
+                        return;
+                    }
+                }
 
                 if (seconds < _stageRemaining)
                 {
@@ -59,15 +111,26 @@ namespace SilentBlade.Enemies
                 switch (Stage)
                 {
                     case AttackStage.Windup:
-                        Stage = AttackStage.Active;
-                        _stageRemaining = _attack.ActiveSeconds;
+                        BeginStage(AttackStage.Active, CurrentAttackDefinition.ActiveSeconds);
                         break;
                     case AttackStage.Active:
-                        Stage = AttackStage.Recovery;
-                        _stageRemaining = _attack.RecoverySeconds;
+                        BeginStage(AttackStage.Recovery, CurrentAttackDefinition.RecoverySeconds);
                         break;
                     case AttackStage.Recovery:
-                        Cancel();
+                        if (CurrentAttackIndex + 1 < AttackCount)
+                        {
+                            // The first follow-up is element 1 and lives at array index 0.
+                            var next = CurrentAttackIndex < _followUps.Count ? _followUps[CurrentAttackIndex] : null;
+                            if (next == null || !next.IsValid)
+                            {
+                                Cancel();
+                                return;
+                            }
+                            BeginElement(next);
+                            break;
+                        }
+                        CompletedSequenceCount++;
+                        ClearSequence();
                         CooldownRemaining = Mathf.Max(0f, _combatant.OpponentData.attackCooldown);
                         break;
                 }
@@ -76,11 +139,17 @@ namespace SilentBlade.Enemies
             CooldownRemaining = Mathf.Max(0f, CooldownRemaining - seconds);
         }
 
-        public void Cancel()
+        public void Cancel() => ClearSequence();
+
+        private void ClearSequence()
         {
             Stage = AttackStage.None;
-            _attack = null;
-            _stageRemaining = 0f;
+            _followUps = null;
+            _sequenceTarget = null;
+            CurrentAttackDefinition = null;
+            CurrentAttackIndex = -1;
+            AttackCount = 0;
+            _stageRemaining = _stageDuration = 0f;
             _contactResolved = false;
         }
 
@@ -89,11 +158,12 @@ namespace SilentBlade.Enemies
             Cancel();
             CooldownRemaining = 0f;
             SuccessfulHitCount = 0;
+            CompletedSequenceCount = 0;
         }
 
         private void TryHit(ICombatTarget target)
         {
-            if (_contactResolved || !_combatant.IsAlive || target == null || !target.IsAlive) return;
+            if (_contactResolved) return;
 
             Vector2 targetPosition = target.Position;
             if ((targetPosition.x - _motor.Position.x) * _motor.FacingDirection < 0f || !IsInRange(targetPosition)) return;

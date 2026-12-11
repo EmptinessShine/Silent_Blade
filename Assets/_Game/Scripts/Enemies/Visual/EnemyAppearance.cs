@@ -145,6 +145,8 @@ namespace SilentBlade.Enemies
             Place(HandBack, profile.handBack);
             Rest(Primary, profile.primaryEquipment);
             Rest(Secondary, profile.secondaryEquipment);
+            if (Primary != null) Primary.localScale = Vector3.one * profile.primaryScale;
+            if (Secondary != null) Secondary.localScale = Vector3.one * profile.secondaryScale;
             Rest(Cape, profile.cape);
             Rest(Crest, profile.crest);
             Rest(EyeGlow, profile.eyeGlow);

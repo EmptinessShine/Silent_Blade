@@ -43,7 +43,8 @@ namespace SilentBlade.Enemies
         private Pose _basePose, _entry, _fallFrom;
         private Stage _stage;
         private double _stageStart;
-        private int _seenCounters;
+        private int _seenCounters, _seenBlocks, _element = -1;
+        private bool _blockedHit;
         private float _breath, _stride, _motion, _lastX, _hurt, _fall;
         private bool _sampled, _dying;
 
@@ -82,7 +83,13 @@ namespace SilentBlade.Enemies
         private void OnHealthChanged(int current, int max)
         {
             if (current == max && max > 0) ResetVisual();
-            else if (_appearance != null && _appearance.IsBuilt) _hurt = _appearance.Profile.flashSeconds;
+            else if (_appearance != null && _appearance.IsBuilt)
+            {
+                int blocks = _controller != null ? _controller.SuccessfulBlocks : 0;
+                _blockedHit = blocks > _seenBlocks;
+                _seenBlocks = blocks;
+                _hurt = _appearance.Profile.flashSeconds;
+            }
         }
 
         public void ResetVisual()
@@ -92,10 +99,17 @@ namespace SilentBlade.Enemies
             _dying = _sampled = IsCounterattack = false;
             _stage = Stage.None;
             _seenCounters = 0;
+            _seenBlocks = 0;
+            _blockedHit = false;
+            _element = -1;
             if (_appearance == null || !_appearance.IsBuilt) return;
             _appearance.RestoreDefaultPose();
-            if (isActiveAndEnabled) Present(default, 0f);
+            if (Dual(_appearance.Profile)) _basePose = DualDaggerPoses.Ready(0f);
+            if (isActiveAndEnabled) Present(_basePose, 0f);
         }
+
+        private static bool Dual(EnemyVisualProfile p) =>
+            p.animationStyle == EnemyVisualProfile.AnimationStyle.DualDaggers;
 
         private void ObserveStage()
         {
@@ -104,7 +118,9 @@ namespace SilentBlade.Enemies
             if (next == Stage.None) IsCounterattack = false;
             else if (count > _seenCounters) IsCounterattack = true;
             _seenCounters = count;
-            if (_stage == next) return;
+            int element = _attacks != null ? _attacks.CurrentAttackIndex : -1;
+            if (_stage == next && _element == element) return;
+            _element = element;
             _stage = next;
             _stageStart = Time.fixedTimeAsDouble;
             _entry = _basePose;
@@ -120,6 +136,8 @@ namespace SilentBlade.Enemies
             _lastX = x;
             float speed = _combatant != null && _combatant.OpponentData != null
                 ? _combatant.OpponentData.chaseSpeed : 0f;
+            if (Dual(_appearance.Profile) && _controller != null && _controller.Behavior != null && speed > 0f)
+                speed = _controller.Behavior.ChaseSpeed(_combatant.OpponentData);
             float maxStep = speed * Time.fixedDeltaTime;
             if (maxStep <= 0f || Mathf.Abs(dx) > maxStep * 1.5f ||
                 (State != EnemyState.Patrol && State != EnemyState.Chase && State != EnemyState.Retreat))
@@ -153,7 +171,17 @@ namespace SilentBlade.Enemies
                     HeadAngle = -10f, ArmFront = -10f, Primary = 83f,
                     ShinFront = -14f, ShinBack = 13f
                 };
-                var fall = Pose.Blend(_fallFrom, down, Mathf.SmoothStep(0f, 1f, _fall * _fall));
+                // At -90 degrees local +X points into the floor. Fold the free arm
+                // and keep independent equipment alongside the fallen body.
+                if (_appearance.Secondary != null)
+                {
+                    down.ArmBack = -profile.armBack.restAngle - 5f;
+                    down.Secondary = Mathf.DeltaAngle(profile.secondaryEquipment.restAngle - 5f, -6f);
+                    down.Primary = Mathf.DeltaAngle(profile.armFront.restAngle + down.ArmFront
+                        + profile.primaryEquipment.restAngle, 160f);
+                }
+                var fall = Dual(profile) ? DualDaggerPoses.Fall(_fallFrom, down, _fall)
+                    : Pose.Blend(_fallFrom, down, Mathf.SmoothStep(0f, 1f, _fall * _fall));
                 Present(fall, Mathf.Min(flash, 1f - _fall));
                 return;
             }
@@ -166,7 +194,15 @@ namespace SilentBlade.Enemies
                 _basePose = Pose.Blend(_basePose, stance, 1f - Mathf.Exp(-profile.poseSmoothing * dt));
 
             var pose = _basePose;
-            float recoil = flash * flash * (State == EnemyState.Block ? 0.28f : 1f);
+            bool reduced = Dual(profile) ? _blockedHit : State == EnemyState.Block;
+            float recoil = flash * flash * (reduced ? 0.28f : 1f);
+            if (Dual(profile))
+            {
+                pose.ArmFront -= 12f * recoil;
+                pose.ArmBack -= 8f * recoil;
+                pose.Primary += 14f * recoil;
+                if (reduced) flash *= 0.45f;
+            }
             pose.HeadAngle += recoil * 9f;
             pose.BodyAngle += recoil * 4f;
             pose.BodyOffset.x -= recoil * 0.036f;
@@ -175,6 +211,7 @@ namespace SilentBlade.Enemies
 
         private Pose Stance(EnemyVisualProfile profile)
         {
+            if (Dual(profile)) return DualDaggerPoses.Stance(profile, State, _breath, _stride, _motion);
             if (State == EnemyState.Block)
                 return new Pose { BodyAngle = 4f, HeadAngle = -10f, ArmFront = 12f,
                     Primary = 13f, BodyOffset = new Vector2(-0.035f, -0.025f) };
@@ -196,6 +233,8 @@ namespace SilentBlade.Enemies
 
         private Pose AttackPose(EnemyVisualProfile profile, Pose stance)
         {
+            if (Dual(profile))
+                return DualDaggerPoses.Attack(_attacks, _entry, stance, IsCounterattack, profile.thrustReach);
             // The runner alone decides phase transitions. Only interpolate within the observed phase.
             var attack = _controller.Behavior.BasicAttack;
             if (attack == null) return stance;
@@ -241,6 +280,7 @@ namespace SilentBlade.Enemies
         private void Present(Pose pose, float flash)
         {
             var p = _appearance.Profile;
+            float localHeight = pose.RootOffset.y;
             if (_ground != null && p.groundSnapLimit > 0f)
             {
                 float offset = _ground.bounds.max.y - transform.position.y;
@@ -255,10 +295,15 @@ namespace SilentBlade.Enemies
                 float root = pose.RootAngle * Mathf.Deg2Rad;
                 float contact = low + hip.x * Mathf.Sin(root) + hip.y * Mathf.Cos(root);
                 // Keep the origin at the scene floor. Transfer stance corrections to the hip.
-                if (!_dying) pose.BodyOffset.y += Mathf.Max(0f, -contact - 0.004f);
+                if (Dual(p))
+                {
+                    if (!_dying) pose.BodyOffset.y -= contact + 0.002f;
+                    else pose.RootOffset.y += Mathf.Max(0f, -contact - localHeight);
+                }
+                else if (!_dying) pose.BodyOffset.y += Mathf.Max(0f, -contact - 0.004f);
                 else pose.RootOffset.y += Mathf.Max(0f, -contact - p.fallenHeight * (-pose.RootAngle / 90f));
             }
-            if (p.twoHanded) AlignGrip(ref pose, p);
+            if (p.UsesSharedGrip) AlignGrip(ref pose, p);
             ApplyPose(pose);
             _appearance.SetTint(Color.Lerp(Color.white, p.damageTint, flash));
         }

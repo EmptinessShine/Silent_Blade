@@ -6,6 +6,8 @@ namespace SilentBlade.Enemies
     [CreateAssetMenu(menuName = "Silent Blade/Enemy Visual Profile")]
     public sealed class EnemyVisualProfile : ScriptableObject
     {
+        public enum AnimationStyle { Default = 0, DualDaggers = 1 }
+
         [Serializable]
         public struct Part
         {
@@ -44,6 +46,8 @@ namespace SilentBlade.Enemies
         public Vector2 handFront;
         public Vector2 handBack;
         public Part primaryEquipment = new Part(6);
+        [Min(0.01f)] public float primaryScale = 1f;
+        [Min(0.01f)] public float secondaryScale = 1f;
 
         [Header("Optional parts (cape on body, crest and glow on head)")]
         public Part secondaryEquipment = new Part(8);
@@ -52,6 +56,7 @@ namespace SilentBlade.Enemies
         public Part eyeGlow = new Part(10);
 
         [Header("Visual motion and tint")]
+        public AnimationStyle animationStyle;
         [Min(0f)] public float poseSmoothing = 14f;
         [Min(0f)] public float walkCycleSpeed = 11f;
         [Min(0f)] public float breathingAmplitude = 0.006f;
@@ -61,6 +66,7 @@ namespace SilentBlade.Enemies
         [Header("Procedural stance")]
         [Tooltip("Constrain the second hand to the primary sprite's local Y axis.")]
         public bool twoHanded;
+        public bool UsesSharedGrip => twoHanded && secondaryEquipment.sprite == null;
         [Min(0f)] public float strideDegrees = 16f;
         [Min(0f)] public float thrustReach = 0.09f;
         [Min(0.01f)] public float fallSeconds = 0.56f;
@@ -79,6 +85,8 @@ namespace SilentBlade.Enemies
             groupOrder >= short.MinValue && groupOrder <= short.MaxValue &&
             body.Valid() && head.Valid() && armFront.Valid() && armBack.Valid() &&
             shinFront.Valid() && shinBack.Valid() && primaryEquipment.Valid() &&
+            float.IsFinite(primaryScale) && primaryScale > 0f &&
+            float.IsFinite(secondaryScale) && secondaryScale > 0f &&
             secondaryEquipment.Valid(true) && cape.Valid(true) && crest.Valid(true) && eyeGlow.Valid(true) &&
             Finite(handFront) && Finite(handBack) && NonNegative(poseSmoothing) &&
             NonNegative(walkCycleSpeed) && NonNegative(breathingAmplitude) && NonNegative(flashSeconds) &&
