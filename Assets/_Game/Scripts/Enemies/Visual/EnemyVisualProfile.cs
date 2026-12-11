@@ -6,7 +6,7 @@ namespace SilentBlade.Enemies
     [CreateAssetMenu(menuName = "Silent Blade/Enemy Visual Profile")]
     public sealed class EnemyVisualProfile : ScriptableObject
     {
-        public enum AnimationStyle { Default = 0, DualDaggers = 1, HeavyAxe = 2, SwordShield = 3, MagicStaff = 4 }
+        public enum AnimationStyle { Default = 0, DualDaggers = 1, HeavyAxe = 2, SwordShield = 3, MagicStaff = 4, Greatsword = 5 }
 
         [Serializable]
         public struct Part
@@ -66,6 +66,8 @@ namespace SilentBlade.Enemies
         [Header("Procedural stance")]
         [Tooltip("Constrain the second hand to the primary sprite's local Y axis.")]
         public bool twoHanded;
+        [Tooltip("Fixed second grip along equipment Y. Zero allows the hand to slide.")]
+        [Min(0f)] public float gripSpacing;
         public bool UsesSharedGrip => twoHanded && secondaryEquipment.sprite == null;
         [Min(0f)] public float strideDegrees = 16f;
         [Min(0f)] public float thrustReach = 0.09f;
@@ -92,7 +94,7 @@ namespace SilentBlade.Enemies
             NonNegative(walkCycleSpeed) && NonNegative(breathingAmplitude) && NonNegative(flashSeconds) &&
             NonNegative(damageTint.r) && NonNegative(damageTint.g) && NonNegative(damageTint.b) &&
             NonNegative(damageTint.a) && damageTint.a <= 1f &&
-            NonNegative(strideDegrees) && NonNegative(thrustReach) &&
+            NonNegative(gripSpacing) && NonNegative(strideDegrees) && NonNegative(thrustReach) &&
             NonNegative(fallSeconds) && fallSeconds > 0f && NonNegative(fallenHeight) &&
             NonNegative(groundSnapLimit) && Finite(frontSole) && Finite(backSole);
     }

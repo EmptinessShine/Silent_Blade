@@ -20,8 +20,9 @@ try {
             $graphics.DrawImage($atlas, [Drawing.Rectangle]::new(0,0,$piece.Width,$piece.Height),
                                 $rect, [Drawing.GraphicsUnit]::Pixel)
             # Optional output-pixel mask for overlapping crop rectangles and faint atlas noise.
-            if ($part.clearRect) {
-                $r = [int[]]($part.clearRect -split ' ')
+            foreach ($mask in ($part.clearRect -split ';')) {
+                if (!$mask) { continue }
+                $r = [int[]]($mask -split ' ')
                 $graphics.CompositingMode = 'SourceCopy'
                 $graphics.FillRectangle([Drawing.Brushes]::Transparent, $r[0], $r[1], $r[2], $r[3])
             }

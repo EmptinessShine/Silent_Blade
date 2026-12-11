@@ -1,0 +1,69 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c0fd0a8a79c4bd788addd92716e4bb3, type: 3}
+  m_Name: FallenRoyalGuardVisual
+  m_EditorClassIdentifier: Assembly-CSharp::SilentBlade.Enemies.EnemyVisualProfile
+  visualId: fallen_royal_guard
+  sortingLayerId: 0
+  groupOrder: 14
+  body:
+    sprite: {fileID: 21300000, guid: ad6dd9121a364c3f8fa0fae96fd0b7fb, type: 3}
+    offset: {x: 0, y: 1.00}
+    restAngle: 0
+    order: 3
+  head:
+    sprite: {fileID: 21300000, guid: 85ffcbf63e874fc5b3fcdb90a6ddce2b, type: 3}
+    offset: {x: 0.014, y: 0.505}
+    restAngle: 0
+    order: 4
+  armFront:
+    sprite: {fileID: 21300000, guid: 1296040322bd4a5b8858a68638333746, type: 3}
+    offset: {x: -0.157, y: 0.376}
+    restAngle: 60
+    order: 7
+  armBack:
+    sprite: {fileID: 21300000, guid: 54c9595c40c0476b96a1680c0e6e94e8, type: 3}
+    offset: {x: 0.15, y: 0.363}
+    restAngle: 80
+    order: 0
+  shinFront:
+    sprite: {fileID: 21300000, guid: 50cdf838eb4a41cd9578a362f284a11f, type: 3}
+    offset: {x: 0.204, y: -0.516}
+    restAngle: 2
+    order: 2
+  shinBack:
+    sprite: {fileID: 21300000, guid: 79bbb57383b643df88c98f3e01e2eef5, type: 3}
+    offset: {x: -0.205, y: -0.516}
+    restAngle: -2
+    order: 1
+  primaryEquipment:
+    sprite: {fileID: 21300000, guid: e0cdd21921f243d797e6853fd5c1bb8b, type: 3}
+    offset: {x: 0, y: 0}
+    restAngle: -117
+    order: 6
+  handFront: {x: 0.08333, y: -0.63333}
+  handBack: {x: 0.05667, y: -0.59}
+  animationStyle: 5
+  poseSmoothing: 11
+  walkCycleSpeed: 8.5
+  breathingAmplitude: 0.01
+  flashSeconds: 0.18
+  damageTint: {r: 1, g: 0.45, b: 0.36, a: 1}
+  twoHanded: 1
+  gripSpacing: 0.29
+  strideDegrees: 17
+  thrustReach: 0.12
+  fallSeconds: 0.72
+  fallenHeight: 0.46
+  groundSnapLimit: 0.12
+  frontSole: {x: -0.0733, y: 0.1867, z: -0.48}
+  backSole: {x: -0.11, y: 0.1567, z: -0.48}

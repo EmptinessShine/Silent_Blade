@@ -12,6 +12,7 @@ namespace SilentBlade.Enemies
         public struct Pose
         {
             public Vector2 RootOffset, BodyOffset;
+            internal Vector2 BackShoulder;
             public float RootAngle, BodyAngle, HeadAngle;
             public float ArmFront, ArmBack, ShinFront, ShinBack;
             public float Primary, Secondary, LiftFront, LiftBack;
@@ -114,6 +115,9 @@ namespace SilentBlade.Enemies
         private static bool Shield(EnemyVisualProfile p) =>
             p.animationStyle == EnemyVisualProfile.AnimationStyle.SwordShield;
 
+        private static bool Sword(EnemyVisualProfile p) =>
+            p.animationStyle == EnemyVisualProfile.AnimationStyle.Greatsword;
+
         private static bool Heavy(EnemyVisualProfile p) =>
             p.animationStyle == EnemyVisualProfile.AnimationStyle.HeavyAxe;
 
@@ -191,6 +195,7 @@ namespace SilentBlade.Enemies
                 }
                 var fall = Magic(profile) ? MagicStaffPoses.Fall(profile, _fallFrom, _fall)
                     : Shield(profile) ? SwordShieldPoses.Fall(profile, _fallFrom, _fall)
+                    : Sword(profile) ? GreatswordPoses.Fall(profile, _fallFrom, _fall)
                     : Heavy(profile) ? HeavyAxePoses.Fall(profile, _fallFrom, _fall)
                     : Dual(profile) ? DualDaggerPoses.Fall(_fallFrom, down, _fall)
                     : Pose.Blend(_fallFrom, down, Mathf.SmoothStep(0f, 1f, _fall * _fall));
@@ -226,6 +231,7 @@ namespace SilentBlade.Enemies
         {
             if (Magic(profile)) return MagicStaffPoses.Stance(profile, State, _breath, _stride, _motion);
             if (Shield(profile)) return SwordShieldPoses.Stance(profile, State, _breath, _stride, _motion);
+            if (Sword(profile)) return GreatswordPoses.Stance(profile, State, _breath, _stride, _motion);
             if (Heavy(profile)) return HeavyAxePoses.Stance(profile, State, _breath, _stride, _motion);
             if (Dual(profile)) return DualDaggerPoses.Stance(profile, State, _breath, _stride, _motion);
             if (State == EnemyState.Block)
@@ -251,6 +257,7 @@ namespace SilentBlade.Enemies
         {
             if (Magic(profile)) return MagicStaffPoses.Cast(_attacks, _entry, stance, profile.thrustReach);
             if (Shield(profile)) return SwordShieldPoses.Attack(_attacks, _entry, stance, IsCounterattack, profile.thrustReach);
+            if (Sword(profile)) return GreatswordPoses.Attack(_attacks, _entry, stance, profile.thrustReach);
             if (Heavy(profile)) return HeavyAxePoses.Attack(_attacks, _entry, stance, profile.thrustReach);
             if (Dual(profile))
                 return DualDaggerPoses.Attack(_attacks, _entry, stance, IsCounterattack, profile.thrustReach);
@@ -336,6 +343,14 @@ namespace SilentBlade.Enemies
                 (p.handFront + p.primaryEquipment.offset));
             Vector2 axis = Quaternion.Euler(0f, 0f, front + p.primaryEquipment.restAngle + pose.Primary) * Vector3.up;
             Vector2 delta = grip - p.armBack.offset;
+            if (p.gripSpacing > 0f)
+            {
+                // Let the hidden shoulder follow the fixed grip, keeping the arm rigid.
+                Vector2 toHand = delta + axis * (p.gripSpacing * p.primaryScale);
+                pose.ArmBack = Mathf.DeltaAngle(p.armBack.restAngle, Vector2.SignedAngle(p.handBack, toHand));
+                pose.BackShoulder = toHand - toHand.normalized * p.handBack.magnitude;
+                return;
+            }
             float along = Vector2.Dot(delta, axis);
             float radius = p.handBack.magnitude;
             if (radius < 0.0001f) return;
@@ -355,6 +370,8 @@ namespace SilentBlade.Enemies
             Rotate(rig.Body, profile.body, pose.BodyAngle);
             Rotate(rig.Head, profile.head, pose.HeadAngle);
             Rotate(rig.ArmFront, profile.armFront, pose.ArmFront);
+            if (profile.UsesSharedGrip && profile.gripSpacing > 0f)
+                rig.ArmBack.localPosition = profile.armBack.offset + pose.BackShoulder;
             Rotate(rig.ArmBack, profile.armBack, pose.ArmBack);
             rig.ShinFront.localPosition = profile.shinFront.offset + Vector2.up * pose.LiftFront;
             rig.ShinBack.localPosition = profile.shinBack.offset + Vector2.up * pose.LiftBack;
