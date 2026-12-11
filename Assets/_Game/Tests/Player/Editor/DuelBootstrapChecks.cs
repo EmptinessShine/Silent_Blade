@@ -2,6 +2,7 @@ using System;
 using System.Reflection;
 using SilentBlade.Combat.Prototype;
 using SilentBlade.Core;
+using SilentBlade.Data;
 using SilentBlade.Player;
 using SilentBlade.PlayerEditor;
 using UnityEditor;
@@ -49,8 +50,35 @@ namespace SilentBlade.Tests.Player
                     Require(ReferenceEquals(player.Target, enemy) && player.Combatant.IsAlive && enemy.IsAlive, "Hero must target a living enemy."));
                 Check("Camera framed for world sprites", () =>
                     Require(Camera.main != null && Camera.main.transform.position.z <= -1f, "Camera must sit in front of the arena."));
-                Check("Arena walls exist", () =>
-                    Require(bootstrap.transform.Find("Arena/Left Wall") != null && bootstrap.transform.Find("Arena/Right Wall") != null, "Walls missing."));
+                Check("Arena backgrounds match all eight opponents", () =>
+                {
+                    string[] expected = { "BG_01_ForsakenRoad", "BG_02_PlagueBastion", "BG_03_AshenCrypt", "BG_04_ThroneHall" };
+                    for (int i = 0; i < 8; i++)
+                    {
+                        var opponent = AssetDatabase.LoadAssetAtPath<OpponentData>($"Assets/_Game/Data/Opponents/Opponent_{i + 1:00}.asset");
+                        Sprite art = DuelSetup.LoadArenaBackground(opponent.arenaKey);
+                        Require(art != null && art.name == expected[i / 2], $"Wrong background for {opponent.name}.");
+                    }
+                    Require(DuelSetup.LoadArenaBackground("arena.unknown") == null, "Unknown arenas should keep the prototype blocks.");
+                });
+                Check("Direct duel has aligned art, hidden blocks and solid walls", () =>
+                {
+                    Transform arena = bootstrap.transform.Find("Arena");
+                    var background = arena.Find("Background").GetComponent<SpriteRenderer>();
+                    Require(background.enabled && background.sprite.name == "BG_01_ForsakenRoad", "Expected the default road.");
+                    Bounds bounds = background.bounds;
+                    Require(Mathf.Abs(bounds.min.y + bounds.size.y * 0.3f - setup.groundY) < 0.001f, "Floor is misaligned.");
+                    float margin = bootstrap.Feel.darkStrike.shakeAmplitude;
+                    Require(bounds.extents.x >= setup.cameraSize * (21f / 9f) + margin &&
+                        bounds.min.y <= setup.cameraY - setup.cameraSize - margin &&
+                        bounds.max.y >= setup.cameraY + setup.cameraSize + margin, "Camera shake exposes the edge of the art.");
+                    foreach (string part in new[] { "Ground", "Left Wall", "Right Wall" })
+                        Require(!arena.Find(part).GetComponent<SpriteRenderer>().enabled, $"{part} covers the background.");
+                    var left = arena.Find("Left Wall").GetComponent<BoxCollider2D>();
+                    var right = arena.Find("Right Wall").GetComponent<BoxCollider2D>();
+                    Require(left.enabled && right.enabled && Mathf.Abs(left.bounds.max.x + setup.arenaHalfWidth) < 0.001f &&
+                        Mathf.Abs(right.bounds.min.x - setup.arenaHalfWidth) < 0.001f, "Arena bounds changed.");
+                });
 
                 Check("Enemy damage reaches the HUD", () =>
                 {
@@ -158,7 +186,7 @@ namespace SilentBlade.Tests.Player
                     Require(lost.EnemyWins == 1 && lost.State == DuelRoundManager.Phase.Fighting, "Deciding round must be taken back.");
                 });
 
-                Debug.Log("[Duel Checks] 11/11 checks passed.");
+                Debug.Log("[Duel Checks] 12/12 checks passed.");
             }
             finally
             {

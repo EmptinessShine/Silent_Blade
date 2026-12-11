@@ -25,6 +25,20 @@ namespace SilentBlade.Player
         public Color groundColor = new Color(0.22f, 0.19f, 0.24f);
         public Color wallColor = new Color(0.35f, 0.3f, 0.38f);
 
+        // Resolve only the selected stage, so loading DuelSetup doesn't load all four textures.
+        public static Sprite LoadArenaBackground(string arenaKey)
+        {
+            string path = arenaKey switch
+            {
+                null or "" or "arena.1.name" => "Arenas/BG_01_ForsakenRoad",
+                "arena.2.name" => "Arenas/BG_02_PlagueBastion",
+                "arena.3.name" => "Arenas/BG_03_AshenCrypt",
+                "arena.4.name" => "Arenas/BG_04_ThroneHall",
+                _ => null
+            };
+            return path == null ? null : Resources.Load<Sprite>(path);
+        }
+
         [Header("Camera")]
         public float cameraY = 0.5f;
         [Min(1f)] public float cameraSize = 4.25f;
