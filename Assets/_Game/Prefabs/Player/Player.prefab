@@ -232,6 +232,8 @@ GameObject:
   - component: {fileID: 8063496577068095247}
   - component: {fileID: 3640141270149175419}
   - component: {fileID: 4508844733161216535}
+  - component: {fileID: 7310452288190413301}
+  - component: {fileID: 7310452288190413302}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -383,3 +385,36 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SilentBlade.Player.PlayerInputBridge
   hud: {fileID: 0}
   enableKeyboard: 1
+--- !u!114 &7310452288190413301
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6087887442758889898}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 43a4dacb37494e31a1c5865fd5c96a5c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SilentBlade.Player.HeroAppearance
+  wardrobe: {fileID: 11400000, guid: 39b710ff2151429da84781c0821f6dbb, type: 2}
+  visualRoot: {fileID: 5965607730563389299}
+  baseSortingOrder: 10
+  followSaveData: 1
+--- !u!114 &7310452288190413302
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6087887442758889898}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b0d1d4356b054de3b57397c3a0bd18e3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SilentBlade.Player.HeroAnimator
+  easeSpeed: 14
+  swingSpeed: 38
+  walkCycleSpeed: 11
+  hurtFlashSeconds: 0.18
+  hurtTint: {r: 1, g: 0.45, b: 0.42, a: 1}
