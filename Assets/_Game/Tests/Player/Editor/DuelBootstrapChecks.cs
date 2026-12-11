@@ -60,6 +60,55 @@ namespace SilentBlade.Tests.Player
                     Require(enemyHpEvents == 1 && lastEnemyHp == enemy.MaxHealth - 10, "Enemy HP event not forwarded.");
                 });
 
+                Check("Hero getting hit shakes the camera", () =>
+                {
+                    CombatFeel feel = bootstrap.Feel;
+                    Require(feel != null, "Bootstrap must add CombatFeel.");
+                    player.Combatant.ReceiveHit(new HitInfo(5, enemy));
+                    Require(Mathf.Approximately(feel.LastShakeAmplitude, feel.heroHurt.shakeAmplitude), "Hurt shake not played.");
+                    player.ResetPlayer();
+                });
+
+                Check("Heavy hit knocks the enemy back and shakes harder", () =>
+                {
+                    CombatFeel feel = bootstrap.Feel;
+                    PlaceHeroNextToEnemy(player, enemy);
+                    player.RequestHeavyAttack();
+                    player.Tick(0.02f);
+                    player.Tick(player.Combatant.Config.heavyAttack.TotalSeconds);
+                    Require(Mathf.Approximately(feel.LastKnockback, feel.heavy.knockback) || Mathf.Approximately(feel.LastKnockback, feel.blockedByEnemy.knockback),
+                        $"Heavy knockback not played (got {feel.LastKnockback}).");
+                    Require(feel.LastShakeAmplitude >= feel.blockedByEnemy.shakeAmplitude, "Hit shake not played.");
+                    player.ResetPlayer();
+                    enemy.ResetHealth();
+                });
+
+                Check("Holding the HUD buttons walks and blocks; releasing stops", () =>
+                {
+                    var bridge = player.GetComponent<PlayerInputBridge>();
+                    Invoke(bridge, "Awake");
+                    Require(bridge.HasHoldControls, "Btn_Left / Btn_Right / Btn_Block must get HoldButton.");
+                    var hud = Object.FindAnyObjectByType<SilentBlade.UI.CombatHUDController>();
+                    HoldButton left = hud.transform.Find("Btn_Left").GetComponent<HoldButton>();
+                    HoldButton block = hud.transform.Find("Btn_Block").GetComponent<HoldButton>();
+
+                    left.SetHeldForTests(true);
+                    Invoke(bridge, "Update");
+                    player.Tick(0.02f);
+                    Require(player.State == PlayerState.Move && player.Combatant.FacingDirection == -1, "Held Left must walk left.");
+
+                    left.SetHeldForTests(false);
+                    block.SetHeldForTests(true);
+                    Invoke(bridge, "Update");
+                    player.Tick(0.02f);
+                    Require(player.State == PlayerState.Block, "Held Block must guard.");
+
+                    block.SetHeldForTests(false);
+                    Invoke(bridge, "Update");
+                    player.Tick(0.02f);
+                    Require(player.State == PlayerState.Idle, "Releasing must stop.");
+                });
+
                 DuelRoundManager rounds = bootstrap.Rounds;
                 Require(rounds != null, "Bootstrap must add the round manager.");
 
@@ -109,7 +158,7 @@ namespace SilentBlade.Tests.Player
                     Require(lost.EnemyWins == 1 && lost.State == DuelRoundManager.Phase.Fighting, "Deciding round must be taken back.");
                 });
 
-                Debug.Log("[Duel Checks] 8/8 checks passed.");
+                Debug.Log("[Duel Checks] 11/11 checks passed.");
             }
             finally
             {
@@ -135,6 +184,16 @@ namespace SilentBlade.Tests.Player
                 EditorApplication.Exit(1);
             }
         }
+
+        private static void PlaceHeroNextToEnemy(PlayerController player, SilentBlade.Enemies.EnemyCombatant enemy)
+        {
+            Vector2 spot = enemy.Position + Vector2.left;
+            player.transform.position = spot;
+            player.GetComponent<Rigidbody2D>().position = spot;
+        }
+
+        private static void Invoke(object target, string method) =>
+            target.GetType().GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)?.Invoke(target, null);
 
         private static void Check(string name, Action verify)
         {
