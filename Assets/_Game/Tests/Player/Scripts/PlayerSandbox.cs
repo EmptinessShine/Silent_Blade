@@ -42,6 +42,7 @@ namespace SilentBlade.Tests.Player
 
             player.AssignTarget(enemy);
             if (_enemyAi != null) _enemyAi.AssignTarget(player.Combatant);
+            gameObject.AddComponent<CombatFeel>().Bind(player, enemy, Camera.main);
 
             player.AttackLanded += (kind, result) =>
                 _lastEvent = $"{kind} hit: {result.DamageApplied} dmg{(result.WasBlocked ? " (enemy blocked)" : "")}{(result.Killed ? " — KO" : "")}";

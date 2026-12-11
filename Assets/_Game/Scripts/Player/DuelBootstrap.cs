@@ -25,6 +25,7 @@ namespace SilentBlade.Player
         public PlayerController Player => _player;
         public EnemyCombatant Enemy => _enemy;
         public DuelRoundManager Rounds { get; private set; }
+        public CombatFeel Feel { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Install()
@@ -81,6 +82,9 @@ namespace SilentBlade.Player
 
             _player.AssignTarget(_enemy);
             if (_enemy.TryGetComponent(out EnemyController ai)) ai.AssignTarget(_player.Combatant);
+
+            Feel = gameObject.AddComponent<CombatFeel>();
+            Feel.Bind(_player, _enemy, Camera.main);
 
             Rounds = gameObject.AddComponent<DuelRoundManager>();
             Rounds.Begin(setup, _player, _enemy, _opponent);
