@@ -108,6 +108,9 @@ namespace SilentBlade.Enemies
             if (isActiveAndEnabled) Present(_basePose, 0f);
         }
 
+        private static bool Shield(EnemyVisualProfile p) =>
+            p.animationStyle == EnemyVisualProfile.AnimationStyle.SwordShield;
+
         private static bool Heavy(EnemyVisualProfile p) =>
             p.animationStyle == EnemyVisualProfile.AnimationStyle.HeavyAxe;
 
@@ -139,7 +142,7 @@ namespace SilentBlade.Enemies
             _lastX = x;
             float speed = _combatant != null && _combatant.OpponentData != null
                 ? _combatant.OpponentData.chaseSpeed : 0f;
-            if ((Dual(_appearance.Profile) || Heavy(_appearance.Profile)) && _controller != null && _controller.Behavior != null && speed > 0f)
+            if (_appearance.Profile.animationStyle != EnemyVisualProfile.AnimationStyle.Default && _controller != null && _controller.Behavior != null && speed > 0f)
                 speed = _controller.Behavior.ChaseSpeed(_combatant.OpponentData);
             float maxStep = speed * Time.fixedDeltaTime;
             if (maxStep <= 0f || Mathf.Abs(dx) > maxStep * 1.5f ||
@@ -183,7 +186,8 @@ namespace SilentBlade.Enemies
                     down.Primary = Mathf.DeltaAngle(profile.armFront.restAngle + down.ArmFront
                         + profile.primaryEquipment.restAngle, 160f);
                 }
-                var fall = Heavy(profile) ? HeavyAxePoses.Fall(profile, _fallFrom, _fall)
+                var fall = Shield(profile) ? SwordShieldPoses.Fall(profile, _fallFrom, _fall)
+                    : Heavy(profile) ? HeavyAxePoses.Fall(profile, _fallFrom, _fall)
                     : Dual(profile) ? DualDaggerPoses.Fall(_fallFrom, down, _fall)
                     : Pose.Blend(_fallFrom, down, Mathf.SmoothStep(0f, 1f, _fall * _fall));
                 Present(fall, Mathf.Min(flash, 1f - _fall));
@@ -198,7 +202,7 @@ namespace SilentBlade.Enemies
                 _basePose = Pose.Blend(_basePose, stance, 1f - Mathf.Exp(-profile.poseSmoothing * dt));
 
             var pose = _basePose;
-            bool reduced = Dual(profile) ? _blockedHit : State == EnemyState.Block;
+            bool reduced = Dual(profile) || Shield(profile) ? _blockedHit : State == EnemyState.Block;
             float recoil = flash * flash * (reduced ? 0.28f : 1f);
             if (Dual(profile))
             {
@@ -207,6 +211,7 @@ namespace SilentBlade.Enemies
                 pose.Primary += 14f * recoil;
                 if (reduced) flash *= 0.45f;
             }
+            if (Shield(profile) && reduced) flash *= 0.35f;
             pose.HeadAngle += recoil * 9f;
             pose.BodyAngle += recoil * 4f;
             pose.BodyOffset.x -= recoil * 0.036f;
@@ -215,6 +220,7 @@ namespace SilentBlade.Enemies
 
         private Pose Stance(EnemyVisualProfile profile)
         {
+            if (Shield(profile)) return SwordShieldPoses.Stance(profile, State, _breath, _stride, _motion);
             if (Heavy(profile)) return HeavyAxePoses.Stance(profile, State, _breath, _stride, _motion);
             if (Dual(profile)) return DualDaggerPoses.Stance(profile, State, _breath, _stride, _motion);
             if (State == EnemyState.Block)
@@ -238,6 +244,7 @@ namespace SilentBlade.Enemies
 
         private Pose AttackPose(EnemyVisualProfile profile, Pose stance)
         {
+            if (Shield(profile)) return SwordShieldPoses.Attack(_attacks, _entry, stance, IsCounterattack, profile.thrustReach);
             if (Heavy(profile)) return HeavyAxePoses.Attack(_attacks, _entry, stance, profile.thrustReach);
             if (Dual(profile))
                 return DualDaggerPoses.Attack(_attacks, _entry, stance, IsCounterattack, profile.thrustReach);
@@ -301,7 +308,7 @@ namespace SilentBlade.Enemies
                 float root = pose.RootAngle * Mathf.Deg2Rad;
                 float contact = low + hip.x * Mathf.Sin(root) + hip.y * Mathf.Cos(root);
                 // Keep the origin at the scene floor. Transfer stance corrections to the hip.
-                if (Dual(p) || Heavy(p))
+                if (p.animationStyle != EnemyVisualProfile.AnimationStyle.Default)
                 {
                     if (!_dying) pose.BodyOffset.y -= contact + 0.002f;
                     else pose.RootOffset.y += Mathf.Max(0f, -contact - localHeight);

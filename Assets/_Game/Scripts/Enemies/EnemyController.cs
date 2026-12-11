@@ -74,7 +74,10 @@ namespace SilentBlade.Enemies
             _lastIncomingOpportunity = opportunityId;
             if (!isActiveAndEnabled || !_combatant.IsAlive || behavior == null ||
                 (State != EnemyState.Patrol && State != EnemyState.Chase) || BlockCooldownRemaining > 0f ||
-                !IsFrontal(attacker) || !_attacks.IsInRange(attacker.Position) || !Roll(_combatant.OpponentData.blockChance))
+                !IsFrontal(attacker)) return false;
+
+            float range = behavior.BlockReactionRange(_combatant.OpponentData);
+            if ((attacker.Position - _motor.Position).sqrMagnitude > range * range || !Roll(_combatant.OpponentData.blockChance))
                 return false;
 
             State = EnemyState.Block;

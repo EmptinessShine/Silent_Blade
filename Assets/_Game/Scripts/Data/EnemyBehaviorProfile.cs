@@ -16,6 +16,8 @@ namespace SilentBlade.Data
         [SerializeField] private EnemyAttackDefinition[] followUpAttacks = System.Array.Empty<EnemyAttackDefinition>();
 
         [Header("Block and Counterattack")]
+        [Tooltip("Reaction distance in world units. Zero uses the normal melee range.")]
+        [SerializeField, Min(0f)] private float blockReactionRange;
         [SerializeField, Min(0.02f)] private float blockDuration = 0.5f;
         [SerializeField, Range(0f, 1f)] private float blockDamageReduction = 0.6f;
         [SerializeField, Min(0.02f)] private float blockCooldown = 1.8f;
@@ -38,6 +40,7 @@ namespace SilentBlade.Data
         public EnemyAttackDefinition BasicAttack => basicAttack;
         public IReadOnlyList<EnemyAttackDefinition> FollowUpAttacks =>
             followUpAttacks ?? System.Array.Empty<EnemyAttackDefinition>();
+        public float BlockReactionRange(OpponentData data) => blockReactionRange > 0f ? blockReactionRange : AttackRange(data);
         public float BlockDuration => Mathf.Max(0.02f, blockDuration);
         public float BlockDamageReduction => Mathf.Clamp01(blockDamageReduction);
         public float BlockCooldown => Mathf.Max(0.02f, blockCooldown);

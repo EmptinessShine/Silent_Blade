@@ -131,3 +131,12 @@
 - **What I changed & verified:** I added automated checks for behavior (25/25), visuals (7/7) and animation (16/16). The Player had 85 HP after a hit, 95 after a block and 100 after moving away. Possessed Guard and Shadow Stalker passed their checks.
   - Codex ran all 321 permanent checks and both extra audits (8/8 and 16/16). All passed. C# compiled with zero errors and warnings. Unity Search reported an indexing error, but the tests finished with exit code 0.
   - I still need to test the scene by hand and check Android performance. The six Stage 3.5 issues remain open, including opponent selection in the production duel.
+
+### 8. Bone Shieldbearer and Defensive Combat (Stage 5.3)
+- **My decision & step:** I reused the enemy AI and kept the 165 HP, 16 damage and 45% block chance from `Opponent_05`. The enemy checks the block chance once per valid attack. A front block reduces damage by 80%. A hit from behind bypasses the shield. After a successful block, the enemy has a 70% chance to try one counterattack.
+  - I used eight original sprites and attached the sword and shield to separate hands. I added `SwordShieldPoses` for movement, defense, attacks and death. The poses follow the real attack phases and do not deal damage.
+- **How I directed AI / problems encountered:** I asked Codex to check why the enemy could only react within sword range. I added an optional block reaction range of 1.8 units. The sword and counterattack still reach only 1.45 units. The other enemies keep their own attack range for blocking.
+  - Unity Search reported an indexing error again. Codex checked the logs and confirmed that the test runs finished with exit code 0.
+- **What I changed & verified:** I added automated checks for behavior (40/40), visuals (8/8) and animation (20/20). In tests with the real Player, a sword hit left 84 HP or 95 HP with a block. A blocked Light Attack left the enemy with 162 HP. A rear hit left 150 HP.
+  - Codex ran 389/389 permanent checks, including all three previous enemies. The extra audits passed 8/8 and 16/16, for 413/413 in total. C# compiled with zero errors and warnings.
+  - I still need to test the scene by hand. Android performance is unverified. The six Stage 3.5 issues remain open, including opponent selection in the production duel.
