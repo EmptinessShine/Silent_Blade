@@ -89,6 +89,7 @@ namespace SilentBlade.UI
 
         private void OnEnable()
         {
+            AdMobTestRewardedService.AvailabilityChanged += RefreshAdButton;
             if (btnBack != null) btnBack.onClick.AddListener(HandleBack);
             if (btnAdShardChest != null) btnAdShardChest.onClick.AddListener(HandleAdShardChest);
             if (SaveManager.Instance != null) SaveManager.Instance.OnSaveChanged += Refresh;
@@ -99,6 +100,7 @@ namespace SilentBlade.UI
 
         private void OnDisable()
         {
+            AdMobTestRewardedService.AvailabilityChanged -= RefreshAdButton;
             if (btnBack != null) btnBack.onClick.RemoveListener(HandleBack);
             if (btnAdShardChest != null) btnAdShardChest.onClick.RemoveListener(HandleAdShardChest);
             if (SaveManager.Instance != null) SaveManager.Instance.OnSaveChanged -= Refresh;
@@ -246,10 +248,15 @@ namespace SilentBlade.UI
                 knightStatsSummaryLabel.text = $"{prefix}:  {dmgTotal}% ATK  ·  {hpTotal} HP  ·  +{blightBonus}% {LocalizationManager.Instance.Get("ui.combat.blight")}";
             }
 
-            if (adShardBtnLabel != null)
-            {
-                adShardBtnLabel.text = LocalizationManager.Instance.Get("ui.forge.chest_btn");
-            }
+            RefreshAdButton();
+        }
+
+        private void RefreshAdButton()
+        {
+            bool ready = AdMobTestRewardedService.Instance?.IsRewardedReady == true;
+            if (btnAdShardChest != null) btnAdShardChest.interactable = ready;
+            if (adShardBtnLabel != null && LocalizationManager.Instance != null)
+                adShardBtnLabel.text = LocalizationManager.Instance.Get(ready ? "ui.forge.chest_btn" : "ui.ad.unavailable");
         }
 
         private void TryPurchaseUpgrade(string trackId, int slotIdx)
@@ -290,16 +297,12 @@ namespace SilentBlade.UI
                     CombatEvents.RaiseUpgradePurchased();
                     if (btnAdShardChest != null)
                     {
-                        btnAdShardChest.interactable = true;
                         TriggerSparks(btnAdShardChest.GetComponent<RectTransform>());
                     }
                     ShowToast(LocalizationManager.Instance != null ? LocalizationManager.Instance.Get("ui.forge.chest_claimed") : "+5 Shards!");
                     Refresh();
                 },
-                onClosedWithoutReward: () =>
-                {
-                    if (btnAdShardChest != null) btnAdShardChest.interactable = true;
-                });
+                onClosedWithoutReward: RefreshAdButton);
         }
 
         private void ShowToast(string message)
