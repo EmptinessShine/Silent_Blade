@@ -140,3 +140,12 @@
 - **What I changed & verified:** I added automated checks for behavior (40/40), visuals (8/8) and animation (20/20). In tests with the real Player, a sword hit left 84 HP or 95 HP with a block. A blocked Light Attack left the enemy with 162 HP. A rear hit left 150 HP.
   - Codex ran 389/389 permanent checks, including all three previous enemies. The extra audits passed 8/8 and 16/16, for 413/413 in total. C# compiled with zero errors and warnings.
   - I still need to test the scene by hand. Android performance is unverified. The six Stage 3.5 issues remain open, including opponent selection in the production duel.
+
+### 9. Ash Witch and Reusable Projectile Combat (Stage 5.4)
+- **My decision & step:** I reused the enemy AI for Ash Witch. I kept 160 HP, 17 damage and a 15% block chance from `Opponent_06`. She casts within 4 units and tries to step back within 1.8 units. The retreat cooldown lets the Player catch her.
+  - I added a delivery setting to each attack. Melee is still the default. For a spell, `Active` releases one orb. Only contact with the target deals damage, even after recovery. Each caster owns its orbs. Death, reset and disable remove them. Future bosses can reuse this system.
+  - I used seven original character sprites and a violet orb. I attached the staff to one hand and used the other for casting. The poses follow the attack phases. The spell can launch without the visual rig.
+- **How I directed AI / problems encountered:** I asked Codex to check fast orbs and blocking after the caster moves. The orb checks the whole path between steps and reports the side it came from. The first kill test failed because the Player was still in `Hurt`. Codex updated the test to wait for recovery and check each Dark Strike. Player code stayed unchanged.
+- **What I changed & verified:** Codex ran the tests in a separate Unity copy. The final run passed 33/33 projectile, 22/22 behavior, 9/9 visual and 20/20 animation checks. The real Player had 83 HP after a hit, 95 after a block and 100 after moving away.
+  - All four earlier enemies passed their checks. Permanent checks passed 473/473. The extra audits passed 8/8 and 16/16, for 497/497 in total. C# compiled with zero errors and warnings.
+  - I still need to test the scene by hand. Android performance is unverified. The six Stage 3.5 issues remain open. Round cleanup still needs to be connected to the production duel.

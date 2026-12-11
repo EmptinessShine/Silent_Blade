@@ -14,6 +14,8 @@ namespace SilentBlade.Enemies
         private float _leftWall = float.NegativeInfinity;
         private float _rightWall = float.PositiveInfinity;
 
+        internal float LeftEdge => _leftWall;
+        internal float RightEdge => _rightWall;
         public Vector2 Position => _body.position;
         public Vector2 SpawnPosition { get; private set; }
         public int FacingDirection { get; private set; }

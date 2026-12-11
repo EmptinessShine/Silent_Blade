@@ -17,6 +17,26 @@ namespace SilentBlade.Enemies
         private ICombatTarget _sequenceTarget;
         private float _stageRemaining, _stageDuration;
         private bool _contactResolved;
+        private int _castFacing;
+        private List<EnemyProjectile> _shots;
+        public int ActiveProjectileCount => _shots?.Count ?? 0;
+        public int ReleasedProjectileCount { get; private set; }
+        public EnemyProjectile LatestProjectile => ActiveProjectileCount > 0 ? _shots[_shots.Count - 1] : null;
+
+        internal void Forget(EnemyProjectile shot) => _shots?.Remove(shot);
+        internal void RecordProjectileHit() => SuccessfulHitCount++;
+
+        public void ClearProjectiles()
+        {
+            while (ActiveProjectileCount > 0)
+            {
+                var shot = LatestProjectile;
+                _shots.RemoveAt(_shots.Count - 1);
+                if (shot) shot.Despawn();
+            }
+        }
+
+        private void OnDisable() => Cancel();
 
         public AttackStage Stage { get; private set; }
         // Zero-based while running. Idle has no current element.
@@ -64,6 +84,7 @@ namespace SilentBlade.Enemies
         {
             CurrentAttackIndex++;
             CurrentAttackDefinition = attack;
+            _castFacing = _motor.FacingDirection;
             _contactResolved = false;
             BeginStage(AttackStage.Windup, attack.WindupSeconds);
         }
@@ -141,7 +162,11 @@ namespace SilentBlade.Enemies
             CooldownRemaining = Mathf.Max(0f, CooldownRemaining - seconds);
         }
 
-        public void Cancel() => ClearSequence();
+        public void Cancel()
+        {
+            ClearSequence();
+            ClearProjectiles();
+        }
 
         private void ClearSequence()
         {
@@ -160,12 +185,24 @@ namespace SilentBlade.Enemies
             Cancel();
             CooldownRemaining = 0f;
             SuccessfulHitCount = 0;
+            ReleasedProjectileCount = 0;
             CompletedSequenceCount = 0;
         }
 
         private void TryHit(ICombatTarget target)
         {
             if (_contactResolved) return;
+
+            if (CurrentAttackDefinition.Delivery == AttackDelivery.Projectile)
+            {
+                _contactResolved = true;
+                if (ReferenceEquals(target, _combatant) || (target is Behaviour actor && !actor.isActiveAndEnabled)) return;
+                _shots ??= new List<EnemyProjectile>(2);
+                _shots.Add(EnemyProjectile.Launch(this, _combatant, _motor, target,
+                    CurrentAttackDefinition.Projectile, _castFacing));
+                ReleasedProjectileCount++;
+                return;
+            }
 
             Vector2 targetPosition = target.Position;
             if ((targetPosition.x - _motor.Position.x) * _motor.FacingDirection < 0f || !IsInRange(targetPosition)) return;

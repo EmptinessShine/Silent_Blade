@@ -108,6 +108,9 @@ namespace SilentBlade.Enemies
             if (isActiveAndEnabled) Present(_basePose, 0f);
         }
 
+        private static bool Magic(EnemyVisualProfile p) =>
+            p.animationStyle == EnemyVisualProfile.AnimationStyle.MagicStaff;
+
         private static bool Shield(EnemyVisualProfile p) =>
             p.animationStyle == EnemyVisualProfile.AnimationStyle.SwordShield;
 
@@ -186,7 +189,8 @@ namespace SilentBlade.Enemies
                     down.Primary = Mathf.DeltaAngle(profile.armFront.restAngle + down.ArmFront
                         + profile.primaryEquipment.restAngle, 160f);
                 }
-                var fall = Shield(profile) ? SwordShieldPoses.Fall(profile, _fallFrom, _fall)
+                var fall = Magic(profile) ? MagicStaffPoses.Fall(profile, _fallFrom, _fall)
+                    : Shield(profile) ? SwordShieldPoses.Fall(profile, _fallFrom, _fall)
                     : Heavy(profile) ? HeavyAxePoses.Fall(profile, _fallFrom, _fall)
                     : Dual(profile) ? DualDaggerPoses.Fall(_fallFrom, down, _fall)
                     : Pose.Blend(_fallFrom, down, Mathf.SmoothStep(0f, 1f, _fall * _fall));
@@ -220,6 +224,7 @@ namespace SilentBlade.Enemies
 
         private Pose Stance(EnemyVisualProfile profile)
         {
+            if (Magic(profile)) return MagicStaffPoses.Stance(profile, State, _breath, _stride, _motion);
             if (Shield(profile)) return SwordShieldPoses.Stance(profile, State, _breath, _stride, _motion);
             if (Heavy(profile)) return HeavyAxePoses.Stance(profile, State, _breath, _stride, _motion);
             if (Dual(profile)) return DualDaggerPoses.Stance(profile, State, _breath, _stride, _motion);
@@ -244,6 +249,7 @@ namespace SilentBlade.Enemies
 
         private Pose AttackPose(EnemyVisualProfile profile, Pose stance)
         {
+            if (Magic(profile)) return MagicStaffPoses.Cast(_attacks, _entry, stance, profile.thrustReach);
             if (Shield(profile)) return SwordShieldPoses.Attack(_attacks, _entry, stance, IsCounterattack, profile.thrustReach);
             if (Heavy(profile)) return HeavyAxePoses.Attack(_attacks, _entry, stance, profile.thrustReach);
             if (Dual(profile))
