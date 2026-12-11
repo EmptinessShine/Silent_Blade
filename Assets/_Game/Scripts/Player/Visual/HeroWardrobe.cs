@@ -4,43 +4,46 @@ using UnityEngine;
 namespace SilentBlade.Player
 {
     /// <summary>
-    /// Every look the hero can wear, cut from the hand-drawn art. Armor tier i (and its shield)
+    /// Every look the hero can wear. Armor tier i (its hand-drawn animation frames and its shield)
     /// is worn at Forge "armor" level i; weapon tier i is held at Forge "blade" level i.
-    /// The asset is written by Tools/HeroArt/cut_hero.py together with the sprites.
+    /// The asset is written by Tools/HeroArt/cut_frames.py together with the frame sprites.
     /// </summary>
     [CreateAssetMenu(fileName = "HeroWardrobe", menuName = "Silent Blade/Hero Wardrobe")]
     public sealed class HeroWardrobe : ScriptableObject
     {
         public const string ResourcesPath = "Player/HeroWardrobe";
 
-        /// <summary>One armor set: its parts plus where their joints sit (units, relative to the hip, y up).</summary>
+        /// <summary>
+        /// One animation. Frame sprites have their pivot on the ground under the hero.
+        /// weapon[i] / shield[i]: x, y = grip in units from that pivot; z = angle in degrees
+        /// (0 = blade / shield upright, + = counter-clockwise); w = 1 drawn over the body,
+        /// -1 drawn behind it, 0 hidden.
+        /// </summary>
+        [Serializable]
+        public sealed class Clip
+        {
+            public Sprite[] frames = new Sprite[0];
+            public Vector4[] weapon = new Vector4[0];
+            public Vector4[] shield = new Vector4[0];
+
+            public int Length => frames != null ? frames.Length : 0;
+            public Vector4 Weapon(int i) => weapon != null && i < weapon.Length ? weapon[i] : Vector4.zero;
+            public Vector4 Shield(int i) => shield != null && i < shield.Length ? shield[i] : Vector4.zero;
+        }
+
+        [Serializable]
+        public sealed class FrameSet
+        {
+            public Clip idle, walk, light, heavy, block, hurt, death;
+            public bool HasFrames => idle != null && idle.Length > 0;
+        }
+
         [Serializable]
         public sealed class ArmorTier
         {
             public string id;
-            public Sprite body;
-            public Sprite head;
-            public Sprite armFront;
-            public Sprite armBack;
-            public Sprite shinFront;
-            public Sprite shinBack;
             public Sprite shield;
-
-            [Header("Rig layout")]
-            [Tooltip("Hip position relative to the feet.")]
-            public Vector2 hip = new Vector2(0f, 0.87f);
-            public Vector2 neck;
-            public Vector2 shoulderFront;
-            public Vector2 shoulderBack;
-            public Vector2 kneeFront;
-            public Vector2 kneeBack;
-            [Tooltip("Sword grip relative to the front shoulder, as drawn.")]
-            public Vector2 gripFront;
-            [Tooltip("Shield grip relative to the back shoulder, as drawn.")]
-            public Vector2 gripBack;
-            [Tooltip("Angle of the drawn front arm (0 = hanging straight down, + = toward the enemy).")]
-            public float armFrontAngle;
-            public float armBackAngle;
+            public FrameSet frames;
         }
 
         [Serializable]
@@ -59,6 +62,21 @@ namespace SilentBlade.Player
 
         public ArmorTier GetArmor(int level) => Pick(armorTiers, level);
         public WeaponTier GetWeapon(int level) => Pick(weaponTiers, level);
+
+        /// <summary>
+        /// Frames for an armor level. A tier whose frames are not drawn yet borrows the closest
+        /// lower tier that has them, so the hero is never invisible.
+        /// </summary>
+        public FrameSet GetFrames(int level)
+        {
+            if (armorTiers == null || armorTiers.Length == 0) return null;
+            int start = Mathf.Clamp(level, 0, armorTiers.Length - 1);
+            for (int i = start; i >= 0; i--)
+                if (armorTiers[i].frames != null && armorTiers[i].frames.HasFrames) return armorTiers[i].frames;
+            for (int i = start + 1; i < armorTiers.Length; i++)
+                if (armorTiers[i].frames != null && armorTiers[i].frames.HasFrames) return armorTiers[i].frames;
+            return null;
+        }
 
         private static T Pick<T>(T[] tiers, int level) where T : class
         {

@@ -413,8 +413,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b0d1d4356b054de3b57397c3a0bd18e3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SilentBlade.Player.HeroAnimator
-  easeSpeed: 14
-  swingSpeed: 38
-  walkCycleSpeed: 11
+  idleFps: 6
+  walkFps: 10
+  hurtFps: 10
+  deathFps: 8
+  blockImpactSeconds: 0.15
   hurtFlashSeconds: 0.18
   hurtTint: {r: 1, g: 0.45, b: 0.42, a: 1}

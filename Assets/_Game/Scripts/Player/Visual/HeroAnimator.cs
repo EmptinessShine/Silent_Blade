@@ -4,51 +4,35 @@ using UnityEngine;
 namespace SilentBlade.Player
 {
     /// <summary>
-    /// Procedural animation for the cut-out hero: reads PlayerController's state each frame
-    /// and eases the rig joints toward a pose (idle breathing, walk cycle, attack windup / swing,
-    /// block, stagger, fall). Pure visuals: it never changes combat state.
+    /// Frame-by-frame animation for the hand-drawn hero: reads PlayerController's state each frame
+    /// and shows the matching drawn frame (idle loop, walk cycle, light / heavy strike split over the
+    /// windup, active and recovery stages, block and its impact, stagger, fall). Pure visuals: it
+    /// never changes combat state.
     /// </summary>
     [RequireComponent(typeof(HeroAppearance))]
     public sealed class HeroAnimator : MonoBehaviour
     {
-        /// <summary>Joint angles in degrees (arms: 0 = hanging down, + = raised forward) and offsets in units.</summary>
-        public struct Pose
-        {
-            public float RootAngle, RootY, BodyAngle, BodyY, HeadAngle;
-            public float ArmFront, ArmBack, Weapon, Shield, LegFront, LegBack;
+        public enum Anim { Idle, Walk, Light, Heavy, Block, Hurt, Death }
 
-            public static Pose Lerp(Pose a, Pose b, float t) => new Pose
-            {
-                RootAngle = Mathf.LerpAngle(a.RootAngle, b.RootAngle, t),
-                RootY = Mathf.Lerp(a.RootY, b.RootY, t),
-                BodyAngle = Mathf.LerpAngle(a.BodyAngle, b.BodyAngle, t),
-                BodyY = Mathf.Lerp(a.BodyY, b.BodyY, t),
-                HeadAngle = Mathf.LerpAngle(a.HeadAngle, b.HeadAngle, t),
-                ArmFront = Mathf.Lerp(a.ArmFront, b.ArmFront, t),
-                ArmBack = Mathf.Lerp(a.ArmBack, b.ArmBack, t),
-                Weapon = Mathf.Lerp(a.Weapon, b.Weapon, t),
-                LegFront = Mathf.Lerp(a.LegFront, b.LegFront, t),
-                LegBack = Mathf.Lerp(a.LegBack, b.LegBack, t),
-                Shield = Mathf.Lerp(a.Shield, b.Shield, t),
-            };
-        }
-
-        [SerializeField] private float easeSpeed = 14f;
-        [SerializeField] private float swingSpeed = 38f;
-        [SerializeField] private float walkCycleSpeed = 11f;
+        [SerializeField] private float idleFps = 6f;
+        [SerializeField] private float walkFps = 10f;
+        [SerializeField] private float hurtFps = 10f;
+        [SerializeField] private float deathFps = 8f;
+        [Tooltip("How long the 'shield took a hit' frame shows after a blocked hit.")]
+        [SerializeField] private float blockImpactSeconds = 0.15f;
         [SerializeField] private float hurtFlashSeconds = 0.18f;
         [SerializeField] private Color hurtTint = new Color(1f, 0.45f, 0.42f, 1f);
 
         private HeroAppearance _appearance;
         private PlayerController _controller;
         private PlayerCombatant _combatant;
-        private Pose _pose;
-        private float _time;
-        private float _walkPhase;
-        private float _flash;
+        private Anim _anim;
+        private PlayerAttackStage _stage;
+        private float _animTime, _stageTime, _time, _flash, _blockImpact;
         private bool _initialized;
 
-        public Pose Current => _pose;
+        public Anim Current => _anim;
+        public int CurrentFrame { get; private set; }
 
         private void Awake() => Initialize();
 
@@ -60,8 +44,6 @@ namespace SilentBlade.Player
             _controller = GetComponent<PlayerController>();
             _combatant = GetComponent<PlayerCombatant>();
             _appearance.Build();
-            _pose = IdlePose(0f);
-            ApplyPose();
         }
 
         private void OnEnable()
@@ -77,7 +59,9 @@ namespace SilentBlade.Player
 
         private void HandleDamaged(HitResult result)
         {
-            if (result.WasApplied && !result.WasBlocked) _flash = hurtFlashSeconds;
+            if (!result.WasApplied) return;
+            if (result.WasBlocked) _blockImpact = blockImpactSeconds;
+            else _flash = hurtFlashSeconds;
         }
 
         private void LateUpdate() => Step(Time.deltaTime);
@@ -92,12 +76,20 @@ namespace SilentBlade.Player
             PlayerAttackKind attack = _controller != null ? _controller.CurrentAttack : PlayerAttackKind.None;
             PlayerAttackStage stage = _controller != null ? _controller.AttackStage : PlayerAttackStage.None;
 
-            if (state == PlayerState.Move) _walkPhase += dt * walkCycleSpeed;
-            Pose target = TargetPose(state, attack, stage);
-            float speed = state == PlayerState.Attack && stage == PlayerAttackStage.Active ? swingSpeed : easeSpeed;
-            if (state == PlayerState.Dead) speed = 6f;
-            _pose = Pose.Lerp(_pose, target, 1f - Mathf.Exp(-speed * dt));
-            ApplyPose();
+            Anim anim = Choose(state, attack);
+            if (anim != _anim) { _anim = anim; _animTime = 0f; }
+            else _animTime += dt;
+            if (stage != _stage) { _stage = stage; _stageTime = 0f; }
+            else _stageTime += dt;
+            _blockImpact = Mathf.Max(0f, _blockImpact - dt);
+
+            HeroWardrobe.FrameSet set = _appearance.Frames;
+            HeroWardrobe.Clip clip = set != null ? ClipOf(set, _anim) : null;
+            if (clip != null && clip.Length > 0)
+            {
+                CurrentFrame = FrameIndex(clip.Length);
+                _appearance.ShowFrame(clip, CurrentFrame);
+            }
 
             _flash = Mathf.Max(0f, _flash - dt);
             float k = hurtFlashSeconds > 0f ? _flash / hurtFlashSeconds : 0f;
@@ -109,140 +101,70 @@ namespace SilentBlade.Player
             _appearance.SetGlowBoost(boost);
         }
 
-        private Pose TargetPose(PlayerState state, PlayerAttackKind attack, PlayerAttackStage stage)
+        private static Anim Choose(PlayerState state, PlayerAttackKind attack)
         {
             switch (state)
             {
-                case PlayerState.Move: return WalkPose();
-                case PlayerState.Block: return BlockPose();
-                case PlayerState.Hurt: return HurtPose();
-                case PlayerState.Dead: return DeadPose();
-                case PlayerState.Attack: return AttackPose(attack, stage);
-                default: return IdlePose(_time);
+                case PlayerState.Move: return Anim.Walk;
+                case PlayerState.Block: return Anim.Block;
+                case PlayerState.Hurt: return Anim.Hurt;
+                case PlayerState.Dead: return Anim.Death;
+                case PlayerState.Attack: return attack == PlayerAttackKind.Light ? Anim.Light : Anim.Heavy;
+                default: return Anim.Idle;
             }
         }
 
-        private static Pose IdlePose(float time)
+        public static HeroWardrobe.Clip ClipOf(HeroWardrobe.FrameSet set, Anim anim)
         {
-            float breath = Mathf.Sin(time * 2.2f);
-            return new Pose
+            HeroWardrobe.Clip clip;
+            switch (anim)
             {
-                BodyY = breath * 0.006f,
-                HeadAngle = breath * 1.5f,
-                ArmFront = 25f + breath * 2f,
-                ArmBack = -5f - breath * 1.5f,
-                Weapon = -63f,
-            };
+                case Anim.Walk: clip = set.walk; break;
+                case Anim.Light: clip = set.light; break;
+                case Anim.Heavy: clip = set.heavy; break;
+                case Anim.Block: clip = set.block; break;
+                case Anim.Hurt: clip = set.hurt; break;
+                case Anim.Death: clip = set.death; break;
+                default: clip = set.idle; break;
+            }
+            return clip != null && clip.Length > 0 ? clip : set.idle;
         }
 
-        private Pose WalkPose()
+        private int FrameIndex(int count)
         {
-            float s = Mathf.Sin(_walkPhase);
-            return new Pose
+            switch (_anim)
             {
-                BodyY = Mathf.Abs(s) * 0.015f,
-                BodyAngle = -4f,
-                HeadAngle = 2f,
-                ArmFront = 27f + s * 4f,
-                ArmBack = -5f - s * 10f,
-                Weapon = -63f,
-                LegFront = s * 16f,
-                LegBack = -s * 16f,
-            };
+                case Anim.Walk: return Loop(walkFps, count);
+                case Anim.Hurt: return Hold(hurtFps, count);
+                case Anim.Death: return Hold(deathFps, count);
+                case Anim.Block: return _blockImpact > 0f && count > 1 ? 1 : 0;
+                case Anim.Light:
+                case Anim.Heavy: return StrikeFrame(count);
+                default: return Loop(idleFps, count);
+            }
         }
 
-        private static Pose BlockPose() => new Pose
-        {
-            BodyY = -0.015f,
-            BodyAngle = 5f,
-            HeadAngle = -4f,
-            ArmFront = 20f,
-            ArmBack = 70f,
-            Weapon = -60f,
-            LegFront = 6f,
-            LegBack = -5f,
-        };
+        private int Loop(float fps, int count) => (int)(_animTime * fps) % count;
+        private int Hold(float fps, int count) => Mathf.Min(count - 1, (int)(_animTime * fps));
 
-        private static Pose HurtPose() => new Pose
+        /// <summary>
+        /// Strike frames are split over the stages: the first half (guard + raise) plays during the
+        /// windup, the rest but one during the active hit, the last frame during recovery.
+        /// </summary>
+        private int StrikeFrame(int count)
         {
-            BodyAngle = 10f,
-            HeadAngle = 8f,
-            ArmFront = 40f,
-            ArmBack = 15f,
-            Weapon = -70f,
-            LegFront = 6f,
-            LegBack = -4f,
-        };
-
-        private static Pose DeadPose() => new Pose
-        {
-            RootAngle = 84f,
-            RootY = 0.05f,
-            BodyAngle = 6f,
-            HeadAngle = 12f,
-            ArmFront = 140f,
-            ArmBack = 120f,
-            Weapon = -40f,
-            LegFront = 8f,
-            LegBack = -4f,
-        };
-
-        private Pose AttackPose(PlayerAttackKind attack, PlayerAttackStage stage)
-        {
-            bool heavy = attack == PlayerAttackKind.Heavy || attack == PlayerAttackKind.DarkStrike;
-            switch (stage)
+            int activeStart = Mathf.Max(1, count / 2);
+            float windupStep = _anim == Anim.Heavy ? 0.11f : 0.06f;
+            int recovery = count - 1;
+            switch (_stage)
             {
                 case PlayerAttackStage.Windup:
-                    return new Pose
-                    {
-                        BodyAngle = heavy ? 9f : 4f,
-                        BodyY = heavy ? -0.03f : 0f,
-                        HeadAngle = 4f,
-                        ArmFront = heavy ? 215f : 200f,
-                        ArmBack = heavy ? -20f : -10f,
-                        Weapon = heavy ? -125f : -120f,
-                        LegFront = heavy ? 10f : 8f,
-                        LegBack = heavy ? -8f : -6f,
-                    };
+                    return Mathf.Min(activeStart - 1, (int)(_stageTime / windupStep));
                 case PlayerAttackStage.Active:
-                    return new Pose
-                    {
-                        BodyAngle = heavy ? -16f : -10f,
-                        BodyY = -0.03f,
-                        HeadAngle = -6f,
-                        ArmFront = heavy ? 50f : 60f,
-                        ArmBack = heavy ? 30f : 20f,
-                        Weapon = heavy ? -160f : -150f,
-                        LegFront = heavy ? 14f : 10f,
-                        LegBack = heavy ? -10f : -8f,
-                    };
-                default: // Recovery: drift back toward the idle stance.
-                    Pose idle = IdlePose(_time);
-                    idle.BodyAngle = -4f;
-                    idle.ArmFront = 40f;
-                    idle.Weapon = -90f;
-                    return idle;
+                    return Mathf.Min(recovery - 1, activeStart + (int)(_stageTime / 0.045f));
+                default:
+                    return recovery;
             }
-        }
-
-        private void ApplyPose()
-        {
-            if (!_appearance.IsBuilt) return;
-            float drawnFront = _appearance.ArmFrontDrawnAngle;
-            float drawnBack = _appearance.ArmBackDrawnAngle;
-            _appearance.PoseRoot.localRotation = Quaternion.Euler(0f, 0f, _pose.RootAngle);
-            _appearance.PoseRoot.localPosition = new Vector3(0f, _pose.RootY, 0f);
-            Vector2 hip = _appearance.HipPosition;
-            _appearance.Body.localPosition = new Vector3(hip.x, hip.y + _pose.BodyY, 0f);
-            _appearance.Body.localRotation = Quaternion.Euler(0f, 0f, _pose.BodyAngle);
-            _appearance.Head.localRotation = Quaternion.Euler(0f, 0f, _pose.HeadAngle);
-            // Arm sprites are drawn hanging at drawnFront / drawnBack; pose angles are absolute.
-            _appearance.ArmFront.localRotation = Quaternion.Euler(0f, 0f, _pose.ArmFront - drawnFront);
-            _appearance.ArmBack.localRotation = Quaternion.Euler(0f, 0f, _pose.ArmBack - drawnBack);
-            _appearance.Weapon.localRotation = Quaternion.Euler(0f, 0f, _pose.Weapon + drawnFront);
-            _appearance.Shield.localRotation = Quaternion.Euler(0f, 0f, _pose.Shield - _pose.ArmBack + drawnBack);
-            _appearance.ShinFront.localRotation = Quaternion.Euler(0f, 0f, _pose.LegFront);
-            _appearance.ShinBack.localRotation = Quaternion.Euler(0f, 0f, _pose.LegBack);
         }
     }
 }
