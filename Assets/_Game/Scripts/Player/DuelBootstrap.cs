@@ -21,12 +21,10 @@ namespace SilentBlade.Player
         private PlayerController _player;
         private EnemyCombatant _enemy;
         private OpponentData _opponent;
-        private bool _finished;
-        private bool _phase2Raised;
 
         public PlayerController Player => _player;
         public EnemyCombatant Enemy => _enemy;
-        public bool IsFinished => _finished;
+        public DuelRoundManager Rounds { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Install()
@@ -84,10 +82,8 @@ namespace SilentBlade.Player
             _player.AssignTarget(_enemy);
             if (_enemy.TryGetComponent(out EnemyController ai)) ai.AssignTarget(_player.Combatant);
 
-            _enemy.HealthChanged += HandleEnemyHealth;
-            _enemy.Died += HandleEnemyDied;
-            _player.Combatant.Died += HandlePlayerDied;
-            CombatEvents.OnPlayerHpChanged += HandleHudPlayerHp;
+            Rounds = gameObject.AddComponent<DuelRoundManager>();
+            Rounds.Begin(setup, _player, _enemy, _opponent);
         }
 
         private IEnumerator Start()
@@ -99,18 +95,6 @@ namespace SilentBlade.Player
             CombatEvents.RaiseEnemyHpChanged(_enemy.CurrentHealth, _enemy.MaxHealth);
             CombatEvents.RaiseBlightChanged(_player.Blight);
             CombatEvents.RaiseRoundUpdated(0, 0);
-        }
-
-        private void OnDestroy()
-        {
-            CombatEvents.OnPlayerHpChanged -= HandleHudPlayerHp;
-            if (_enemy != null)
-            {
-                _enemy.HealthChanged -= HandleEnemyHealth;
-                _enemy.Died -= HandleEnemyDied;
-            }
-
-            if (_player != null) _player.Combatant.Died -= HandlePlayerDied;
         }
 
         private void FrameCamera()
@@ -149,43 +133,6 @@ namespace SilentBlade.Player
             }
 
             if (solid) go.AddComponent<BoxCollider2D>();
-        }
-
-        private void HandleEnemyHealth(int current, int max)
-        {
-            CombatEvents.RaiseEnemyHpChanged(current, max);
-            if (!_phase2Raised && _opponent != null && _opponent.isBoss && current <= max * 0.5f)
-            {
-                _phase2Raised = true;
-                CombatEvents.RaiseBossPhaseChanged(2);
-            }
-        }
-
-        private void HandleEnemyDied() => Finish(true);
-        private void HandlePlayerDied() => Finish(false);
-
-        private void Finish(bool victory)
-        {
-            if (_finished) return;
-            _finished = true;
-            CombatEvents.RaiseRoundUpdated(victory ? 2 : 0, victory ? 0 : 2);
-            if (Application.isPlaying && isActiveAndEnabled) StartCoroutine(ShowResultLater(victory));
-            else CombatEvents.RaiseDuelFinished(victory);
-        }
-
-        private IEnumerator ShowResultLater(bool victory)
-        {
-            yield return new WaitForSeconds(_setup.resultDelaySeconds);
-            CombatEvents.RaiseDuelFinished(victory);
-        }
-
-        // The result window's "Second Wind" ad restores HP through the HUD (CombatHUDController.ApplySecondWindRestore).
-        // Mirror that onto the real hero so the fight continues.
-        private void HandleHudPlayerHp(int current, int max)
-        {
-            if (_player == null || !_finished || _player.Combatant.IsAlive || current <= 0 || max <= 0) return;
-            _finished = false;
-            _player.Combatant.Revive((float)current / max);
         }
     }
 }

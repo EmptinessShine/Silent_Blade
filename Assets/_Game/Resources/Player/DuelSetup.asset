@@ -23,4 +23,7 @@ MonoBehaviour:
   wallColor: {r: 0.35, g: 0.3, b: 0.38, a: 1}
   cameraY: 0.5
   cameraSize: 4.25
+  roundsToWin: 2
+  roundSeconds: 90
+  roundRestartDelay: 1.5
   resultDelaySeconds: 1

@@ -29,6 +29,13 @@ namespace SilentBlade.Player
         public float cameraY = 0.5f;
         [Min(1f)] public float cameraSize = 4.25f;
 
+        [Header("Rounds")]
+        [Tooltip("Rounds needed to win the duel (2 = best of 3).")]
+        [Min(1)] public int roundsToWin = 2;
+        [Min(5f)] public float roundSeconds = 90f;
+        [Tooltip("Pause after a KO before fighters reset for the next round.")]
+        [Min(0f)] public float roundRestartDelay = 1.5f;
+
         [Header("Flow")]
         [Tooltip("Pause after the KO before the result window opens.")]
         [Min(0f)] public float resultDelaySeconds = 1.0f;

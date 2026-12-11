@@ -126,7 +126,8 @@ namespace SilentBlade.Player
             _opportunityId = 0;
         }
 
-        public void ResetPlayer()
+        /// <param name="keepBlight">True between rounds: the Blight gauge carries over.</param>
+        public void ResetPlayer(bool keepBlight = false)
         {
             Initialize();
             _combatant.ResetHealth();
@@ -141,7 +142,7 @@ namespace SilentBlade.Player
             _opportunityId = 0;
             SuccessfulHits = 0;
             SuccessfulBlocks = 0;
-            Blight = Config != null ? Config.startingBlight : 0f;
+            if (!keepBlight) Blight = Config != null ? Config.startingBlight : 0f;
             RaiseBlight();
             SetState(PlayerState.Idle);
         }
