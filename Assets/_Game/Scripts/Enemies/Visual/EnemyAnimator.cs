@@ -36,6 +36,9 @@ namespace SilentBlade.Enemies
         }
 
         private EnemyAppearance _appearance;
+        private BossPhaseController _boss;
+        private BossPhase _observedPhase;
+        private float _phaseFlash;
         private EnemyController _controller;
         private EnemyCombatant _combatant;
         private EnemyMotor2D _motor;
@@ -58,6 +61,9 @@ namespace SilentBlade.Enemies
         private void OnEnable()
         {
             _appearance = GetComponent<EnemyAppearance>();
+            _boss = GetComponent<BossPhaseController>();
+            _observedPhase = _boss ? _boss.Phase : BossPhase.One;
+            _phaseFlash = 0f;
             _controller = GetComponent<EnemyController>();
             _combatant = GetComponent<EnemyCombatant>();
             _motor = GetComponent<EnemyMotor2D>();
@@ -98,6 +104,8 @@ namespace SilentBlade.Enemies
             Current = _basePose = _entry = _fallFrom = default;
             _breath = _stride = _motion = _hurt = _fall = 0f;
             _dying = _sampled = IsCounterattack = false;
+            _observedPhase = _boss ? _boss.Phase : BossPhase.One;
+            _phaseFlash = 0f;
             _stage = Stage.None;
             _seenCounters = 0;
             _seenBlocks = 0;
@@ -114,6 +122,9 @@ namespace SilentBlade.Enemies
 
         private static bool Shield(EnemyVisualProfile p) =>
             p.animationStyle == EnemyVisualProfile.AnimationStyle.SwordShield;
+
+        private static bool Inquisitor(EnemyVisualProfile p) =>
+            p.animationStyle == EnemyVisualProfile.AnimationStyle.Inquisitor;
 
         private static bool Sword(EnemyVisualProfile p) =>
             p.animationStyle == EnemyVisualProfile.AnimationStyle.Greatsword;
@@ -195,6 +206,7 @@ namespace SilentBlade.Enemies
                 }
                 var fall = Magic(profile) ? MagicStaffPoses.Fall(profile, _fallFrom, _fall)
                     : Shield(profile) ? SwordShieldPoses.Fall(profile, _fallFrom, _fall)
+                    : Inquisitor(profile) ? InquisitorPoses.Fall(profile, _fallFrom, _fall)
                     : Sword(profile) ? GreatswordPoses.Fall(profile, _fallFrom, _fall)
                     : Heavy(profile) ? HeavyAxePoses.Fall(profile, _fallFrom, _fall)
                     : Dual(profile) ? DualDaggerPoses.Fall(_fallFrom, down, _fall)
@@ -204,6 +216,11 @@ namespace SilentBlade.Enemies
             }
 
             _breath = Mathf.Repeat(_breath + dt * 2.8f, 2f * Mathf.PI);
+            if (Inquisitor(profile) && _boss && _boss.Phase != _observedPhase)
+            {
+                _observedPhase = _boss.Phase;
+                _phaseFlash = _observedPhase == BossPhase.Two ? .35f : 0f;
+            }
             var stance = Stance(profile);
             if (_stage != Stage.None && _controller != null && _controller.Behavior != null)
                 _basePose = AttackPose(profile, stance);
@@ -211,6 +228,8 @@ namespace SilentBlade.Enemies
                 _basePose = Pose.Blend(_basePose, stance, 1f - Mathf.Exp(-profile.poseSmoothing * dt));
 
             var pose = _basePose;
+            if (_stage == Stage.None && _phaseFlash > 0f)
+                pose.BodyAngle += 14f * (_phaseFlash / .35f);
             bool reduced = Dual(profile) || Shield(profile) ? _blockedHit : State == EnemyState.Block;
             float recoil = flash * flash * (reduced ? 0.28f : 1f);
             if (Dual(profile))
@@ -225,12 +244,15 @@ namespace SilentBlade.Enemies
             pose.BodyAngle += recoil * 4f;
             pose.BodyOffset.x -= recoil * 0.036f;
             Present(pose, flash);
+            _phaseFlash = Mathf.Max(0f, _phaseFlash - dt);
         }
 
         private Pose Stance(EnemyVisualProfile profile)
         {
             if (Magic(profile)) return MagicStaffPoses.Stance(profile, State, _breath, _stride, _motion);
             if (Shield(profile)) return SwordShieldPoses.Stance(profile, State, _breath, _stride, _motion);
+            if (Inquisitor(profile)) return InquisitorPoses.Stance(profile, State, _breath, _stride, _motion,
+                _observedPhase == BossPhase.Two);
             if (Sword(profile)) return GreatswordPoses.Stance(profile, State, _breath, _stride, _motion);
             if (Heavy(profile)) return HeavyAxePoses.Stance(profile, State, _breath, _stride, _motion);
             if (Dual(profile)) return DualDaggerPoses.Stance(profile, State, _breath, _stride, _motion);
@@ -257,6 +279,8 @@ namespace SilentBlade.Enemies
         {
             if (Magic(profile)) return MagicStaffPoses.Cast(_attacks, _entry, stance, profile.thrustReach);
             if (Shield(profile)) return SwordShieldPoses.Attack(_attacks, _entry, stance, IsCounterattack, profile.thrustReach);
+            if (Inquisitor(profile)) return InquisitorPoses.Attack(_attacks, _entry, stance, profile.thrustReach,
+                IsCounterattack);
             if (Sword(profile)) return GreatswordPoses.Attack(_attacks, _entry, stance, profile.thrustReach);
             if (Heavy(profile)) return HeavyAxePoses.Attack(_attacks, _entry, stance, profile.thrustReach);
             if (Dual(profile))
@@ -331,7 +355,15 @@ namespace SilentBlade.Enemies
             }
             if (p.UsesSharedGrip) AlignGrip(ref pose, p);
             ApplyPose(pose);
-            _appearance.SetTint(Color.Lerp(Color.white, p.damageTint, flash));
+            Color tint = Color.white;
+            if (Inquisitor(p) && !_dying && _observedPhase == BossPhase.Two)
+            {
+                bool windingFlame = _stage == Stage.Windup &&
+                    _attacks.CurrentAttackDefinition?.Delivery == SilentBlade.Data.AttackDelivery.Projectile;
+                float flare = Mathf.Max(_phaseFlash / .35f, windingFlame ? _attacks.StageProgress : 0f);
+                tint = Color.Lerp(new Color(1f, .82f, .80f), new Color(1f, .46f, .44f), flare);
+            }
+            _appearance.SetTint(Color.Lerp(tint, p.damageTint, flash));
         }
 
         // Intersect the shaft line with the arc reachable by the rear hand in body space.

@@ -13,10 +13,12 @@ namespace SilentBlade.Data
         [Min(.01f)] public float distance = 5f;
         [Min(.01f)] public float lifetime = 2f;
         [Min(.01f)] public float halfSize = .12f;
+        [Range(0f, .3f)] public float visualPulse;
         public Vector2 origin = new Vector2(.65f, 1.15f);
 
         internal bool Valid => float.IsFinite(speed) && speed > 0 && float.IsFinite(distance) && distance > 0
             && float.IsFinite(lifetime) && lifetime > 0 && float.IsFinite(halfSize) && halfSize > 0
+            && float.IsFinite(visualPulse) && visualPulse >= 0f && visualPulse <= .3f
             && float.IsFinite(origin.x) && float.IsFinite(origin.y);
     }
 

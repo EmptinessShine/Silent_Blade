@@ -21,6 +21,7 @@ namespace SilentBlade.Enemies
 
         public event Action<int, int> HealthChanged;
         public event Action Died;
+        public event Action HealthReset;
 
         private void Awake()
         {
@@ -61,12 +62,14 @@ namespace SilentBlade.Enemies
                 MaxHealth = 0;
                 CurrentHealth = 0;
                 Debug.LogError("EnemyCombatant requires OpponentData with positive maxHp.", this);
+                HealthReset?.Invoke();
                 HealthChanged?.Invoke(CurrentHealth, MaxHealth);
                 return;
             }
 
             MaxHealth = opponentData.maxHp;
             CurrentHealth = MaxHealth;
+            HealthReset?.Invoke();
             HealthChanged?.Invoke(CurrentHealth, MaxHealth);
         }
     }

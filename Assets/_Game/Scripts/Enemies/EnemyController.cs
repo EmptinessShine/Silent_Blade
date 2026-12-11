@@ -10,6 +10,7 @@ namespace SilentBlade.Enemies
     {
         [SerializeField] private EnemyBehaviorProfile behavior;
 
+        private BossPhaseController _bossPhase;
         private EnemyCombatant _combatant;
         private EnemyMotor2D _motor;
         private EnemyAttackRunner _attacks;
@@ -24,7 +25,7 @@ namespace SilentBlade.Enemies
         private bool _counterattackPending;
 
         public EnemyState State { get; private set; }
-        public EnemyBehaviorProfile Behavior => behavior;
+        public EnemyBehaviorProfile Behavior => _bossPhase ? _bossPhase.SelectBehavior(behavior) : behavior;
         public EnemyAttackRunner.AttackStage AttackStage => _attacks.Stage;
         public float CooldownRemaining => _attacks.CooldownRemaining;
         public int SuccessfulHitCount => _attacks.SuccessfulHitCount;
@@ -37,6 +38,7 @@ namespace SilentBlade.Enemies
 
         private void Awake()
         {
+            _bossPhase = GetComponent<BossPhaseController>();
             _combatant = GetComponent<EnemyCombatant>();
             _motor = GetComponent<EnemyMotor2D>();
             _attacks = GetComponent<EnemyAttackRunner>();
@@ -76,12 +78,12 @@ namespace SilentBlade.Enemies
                 (State != EnemyState.Patrol && State != EnemyState.Chase) || BlockCooldownRemaining > 0f ||
                 !IsFrontal(attacker)) return false;
 
-            float range = behavior.BlockReactionRange(_combatant.OpponentData);
+            float range = Behavior.BlockReactionRange(_combatant.OpponentData);
             if ((attacker.Position - _motor.Position).sqrMagnitude > range * range || !Roll(_combatant.OpponentData.blockChance))
                 return false;
 
             State = EnemyState.Block;
-            _tacticRemaining = behavior.BlockDuration;
+            _tacticRemaining = Behavior.BlockDuration;
             _blockHadContact = false;
             _counterattackPending = false;
             _motor.Stop();
@@ -94,12 +96,12 @@ namespace SilentBlade.Enemies
             if (State != EnemyState.Block || _tacticRemaining <= 0f || source == null ||
                 !ReferenceEquals(source, LivingTarget()) || !IsFrontal(source)) return false;
 
-            reduction = behavior.BlockDamageReduction;
+            reduction = Behavior.BlockDamageReduction;
             SuccessfulBlocks++;
             if (!_blockHadContact)
             {
                 _blockHadContact = true;
-                _counterattackPending = Roll(behavior.CounterattackChance);
+                _counterattackPending = Roll(Behavior.CounterattackChance);
             }
 
             return true;
@@ -133,10 +135,16 @@ namespace SilentBlade.Enemies
 
             ICombatTarget target = LivingTarget();
             float step = Time.fixedDeltaTime;
+            if (_bossPhase && TrackingState(target) == EnemyState.Patrol)
+            {
+                _attacks.ClearProjectiles();
+                if (_attacks.IsSpecial || _attacks.Stage == EnemyAttackRunner.AttackStage.None)
+                    target = null;
+            }
             BlockCooldownRemaining = Mathf.Max(0f, BlockCooldownRemaining - step);
             RetreatCooldownRemaining = Mathf.Max(0f, RetreatCooldownRemaining - step);
             // Detect the completion edge in this tick only. Cancel also clears AttackCount.
-            bool retreatOnCompletion = behavior.RetreatAfterCombo && _attacks.AttackCount > 1;
+            bool retreatOnCompletion = Behavior.RetreatAfterCombo && _attacks.AttackCount > 1;
             int completed = _attacks.CompletedSequenceCount;
             _attacks.Advance(step, target);
             if (State == EnemyState.Dead) return;
@@ -167,8 +175,8 @@ namespace SilentBlade.Enemies
             }
 
             float distance = target != null ? Vector2.Distance(_motor.Position, target.Position) : float.PositiveInfinity;
-            if (State == EnemyState.Patrol && distance <= behavior.DetectionRange) State = EnemyState.Chase;
-            else if (State == EnemyState.Chase && distance > behavior.TargetLossRange) State = EnemyState.Patrol;
+            if (State == EnemyState.Patrol && distance <= Behavior.DetectionRange) State = EnemyState.Chase;
+            else if (State == EnemyState.Chase && distance > Behavior.TargetLossRange) State = EnemyState.Patrol;
 
             if (State == EnemyState.Patrol)
             {
@@ -178,21 +186,29 @@ namespace SilentBlade.Enemies
 
             Vector2 targetPosition = target.Position;
             _motor.FaceTowards(targetPosition.x);
-            if (distance <= behavior.RetreatTriggerDistance && TryStartRetreat(target, data, step)) return;
+            if (distance <= Behavior.RetreatTriggerDistance && TryStartRetreat(target, data, step)) return;
+
+            if (_bossPhase && IsFrontal(target) && _bossPhase.CanSelectSpecial(distance) &&
+                _attacks.TryStartSpecial(_bossPhase.Profile.SpecialAttack, _bossPhase.Profile.SpecialCooldown))
+            {
+                _motor.Stop();
+                State = EnemyState.Attack;
+                return;
+            }
 
             if (_attacks.IsInRange(targetPosition))
             {
                 _motor.Stop();
-                if (_attacks.TryStart(behavior.BasicAttack, behavior.FollowUpAttacks)) State = EnemyState.Attack;
+                if (_attacks.TryStart(Behavior.BasicAttack, Behavior.FollowUpAttacks)) State = EnemyState.Attack;
                 return;
             }
 
             // Stop at melee distance instead of walking through the target between physics steps.
             float verticalOffset = targetPosition.y - _motor.Position.y;
-            float range = behavior.AttackRange(data);
+            float range = Behavior.AttackRange(data);
             float horizontalReach = Mathf.Sqrt(Mathf.Max(0f, range * range - verticalOffset * verticalOffset));
             float destination = targetPosition.x - _motor.FacingDirection * Mathf.Max(0f, horizontalReach - 0.04f);
-            _motor.StepTowards(destination, behavior.ChaseSpeed(data), step);
+            _motor.StepTowards(destination, Behavior.ChaseSpeed(data), step);
         }
 
         private ICombatTarget LivingTarget()
@@ -219,12 +235,12 @@ namespace SilentBlade.Enemies
             _tacticRemaining = 0f;
             _counterattackPending = false;
             _blockHadContact = false;
-            BlockCooldownRemaining = behavior.BlockCooldown;
+            BlockCooldownRemaining = Behavior.BlockCooldown;
             State = TrackingState(target);
 
             if (!wantsCounterattack || State != EnemyState.Chase || !_attacks.IsReady || !_attacks.IsInRange(target.Position)) return;
             _motor.FaceTowards(target.Position.x);
-            if (_attacks.TryStart(behavior.BasicAttack))
+            if (_attacks.TryStart(Behavior.BasicAttack))
             {
                 State = EnemyState.Attack;
                 CounterattackCount++;
@@ -237,12 +253,12 @@ namespace SilentBlade.Enemies
             float x = _motor.Position.x;
             if (Mathf.Abs(_motor.ClampX(x - _motor.FacingDirection) - x) <= 0.001f)
             {
-                RetreatCooldownRemaining = behavior.RetreatCooldown;
+                RetreatCooldownRemaining = Behavior.RetreatCooldown;
                 return false;
             }
             _retreatDirection = -_motor.FacingDirection;
             State = EnemyState.Retreat;
-            _tacticRemaining = behavior.RetreatDuration;
+            _tacticRemaining = Behavior.RetreatDuration;
             RetreatCount++;
             AdvanceRetreat(target, data, step);
             return true;
@@ -251,7 +267,7 @@ namespace SilentBlade.Enemies
         private void AdvanceRetreat(ICombatTarget target, OpponentData data, float step)
         {
             float x = _motor.Position.x;
-            float speed = behavior.ChaseSpeed(data) * behavior.RetreatSpeedMultiplier;
+            float speed = Behavior.ChaseSpeed(data) * Behavior.RetreatSpeedMultiplier;
             float destination = _motor.ClampX(x + _retreatDirection * speed * Mathf.Min(step, _tacticRemaining));
             EnemyState trackingState = TrackingState(target);
             if (trackingState == EnemyState.Patrol || _tacticRemaining <= 0f ||
@@ -259,7 +275,7 @@ namespace SilentBlade.Enemies
             {
                 _tacticRemaining = 0f;
                 _retreatDirection = 0;
-                RetreatCooldownRemaining = behavior.RetreatCooldown;
+                RetreatCooldownRemaining = Behavior.RetreatCooldown;
                 State = trackingState;
                 _motor.Stop();
                 return;
@@ -270,7 +286,7 @@ namespace SilentBlade.Enemies
         }
 
         private EnemyState TrackingState(ICombatTarget target) =>
-            target != null && (target.Position - _motor.Position).sqrMagnitude <= behavior.TargetLossRange * behavior.TargetLossRange
+            target != null && (target.Position - _motor.Position).sqrMagnitude <= Behavior.TargetLossRange * Behavior.TargetLossRange
                 ? EnemyState.Chase
                 : EnemyState.Patrol;
 
@@ -296,7 +312,7 @@ namespace SilentBlade.Enemies
             }
 
             _motor.FaceTowards(destination);
-            _motor.StepTowards(destination, behavior.ChaseSpeed(data) * behavior.PatrolSpeedMultiplier, step);
+            _motor.StepTowards(destination, Behavior.ChaseSpeed(data) * Behavior.PatrolSpeedMultiplier, step);
         }
 
         private void EnterDead()
@@ -312,15 +328,15 @@ namespace SilentBlade.Enemies
             if (behavior == null) return;
             Vector3 position = transform.position;
             Gizmos.color = Color.yellow;
-            Gizmos.DrawWireSphere(position, behavior.DetectionRange);
+            Gizmos.DrawWireSphere(position, Behavior.DetectionRange);
             Gizmos.color = new Color(0.65f, 0.5f, 0.2f);
-            Gizmos.DrawWireSphere(position, behavior.TargetLossRange);
+            Gizmos.DrawWireSphere(position, Behavior.TargetLossRange);
 
             EnemyCombatant combatant = _combatant != null ? _combatant : GetComponent<EnemyCombatant>();
             if (combatant == null || combatant.OpponentData == null) return;
             OpponentData data = combatant.OpponentData;
             Gizmos.color = Color.red;
-            Gizmos.DrawWireSphere(position, behavior.AttackRange(data));
+            Gizmos.DrawWireSphere(position, Behavior.AttackRange(data));
 
             float origin = Application.isPlaying && _motor != null ? _motor.SpawnPosition.x : position.x;
             float left = origin - data.patrolDistance;

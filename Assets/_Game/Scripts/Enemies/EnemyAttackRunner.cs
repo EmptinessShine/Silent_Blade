@@ -17,6 +17,8 @@ namespace SilentBlade.Enemies
         private ICombatTarget _sequenceTarget;
         private float _stageRemaining, _stageDuration;
         private bool _contactResolved;
+        private float _committedRange, _committedCooldown;
+        private int _committedDamage;
         private int _castFacing;
         private List<EnemyProjectile> _shots;
         public int ActiveProjectileCount => _shots?.Count ?? 0;
@@ -48,7 +50,10 @@ namespace SilentBlade.Enemies
         public int CompletedSequenceCount { get; private set; }
         public float CooldownRemaining { get; private set; }
         public int SuccessfulHitCount { get; private set; }
+        public float SpecialCooldownRemaining { get; private set; }
+        public bool IsSpecial { get; private set; }
         public bool IsReady => Stage == AttackStage.None && CooldownRemaining <= 0f;
+        public bool IsSpecialReady => Stage == AttackStage.None && SpecialCooldownRemaining <= 0f;
 
         private void Awake()
         {
@@ -62,18 +67,36 @@ namespace SilentBlade.Enemies
             var data = _combatant.OpponentData;
             var profile = _controller != null ? _controller.Behavior : null;
             float range = profile != null ? profile.AttackRange(data) : Mathf.Max(0f, data.attackRange);
-            return (targetPosition - _motor.Position).sqrMagnitude <= range * range;
+            return IsInRange(targetPosition, range);
         }
+
+        private bool IsInRange(Vector2 position, float range) =>
+            (position - _motor.Position).sqrMagnitude <= range * range;
 
         public bool TryStart(EnemyAttackDefinition attack) => TryStart(attack, null);
 
         public bool TryStart(EnemyAttackDefinition attack, IReadOnlyList<EnemyAttackDefinition> followUps)
+            => TryStartSequence(attack, followUps, false, 0f);
+
+        internal bool TryStartSpecial(EnemyAttackDefinition attack, float cooldown) =>
+            TryStartSequence(attack, null, true, cooldown);
+
+        private bool TryStartSequence(EnemyAttackDefinition attack, IReadOnlyList<EnemyAttackDefinition> followUps,
+            bool special, float specialCooldown)
         {
-            if (!IsReady || !_combatant.IsAlive || attack == null || !attack.IsValid) return false;
+            if (!(special ? IsSpecialReady : IsReady) || !_combatant.IsAlive || attack == null || !attack.IsValid)
+                return false;
             int count = followUps?.Count ?? 0;
             for (int i = 0; i < count; i++)
                 if (followUps[i] == null || !followUps[i].IsValid) return false;
 
+            var data = _combatant.OpponentData;
+            var profile = _controller != null ? _controller.Behavior : null;
+            IsSpecial = special;
+            _committedRange = profile ? profile.AttackRange(data) : Mathf.Max(0f, data.attackRange);
+            _committedCooldown = special ? specialCooldown :
+                (profile ? profile.AttackCooldown(data) : Mathf.Max(0f, data.attackCooldown));
+            _committedDamage = data.baseDamage;
             _followUps = followUps;
             AttackCount = 1 + count;
             BeginElement(attack);
@@ -102,6 +125,10 @@ namespace SilentBlade.Enemies
         public void Advance(float seconds, ICombatTarget target)
         {
             if (!float.IsFinite(seconds) || seconds < 0f) return;
+            bool special = IsSpecial;
+            if (special) CooldownRemaining = Mathf.Max(0f, CooldownRemaining - seconds);
+            else SpecialCooldownRemaining = Mathf.Max(0f, SpecialCooldownRemaining - seconds);
+
             while (Stage != AttackStage.None)
             {
                 if (!CanContinue(target) || !CurrentAttackDefinition.IsValid)
@@ -152,14 +179,14 @@ namespace SilentBlade.Enemies
                         }
                         CompletedSequenceCount++;
                         ClearSequence();
-                        var data = _combatant.OpponentData;
-                        var profile = _controller != null ? _controller.Behavior : null;
-                        CooldownRemaining = profile != null ? profile.AttackCooldown(data) : Mathf.Max(0f, data.attackCooldown);
+                        if (special) SpecialCooldownRemaining = _committedCooldown;
+                        else CooldownRemaining = _committedCooldown;
                         break;
                 }
             }
 
-            CooldownRemaining = Mathf.Max(0f, CooldownRemaining - seconds);
+            if (special) SpecialCooldownRemaining = Mathf.Max(0f, SpecialCooldownRemaining - seconds);
+            else CooldownRemaining = Mathf.Max(0f, CooldownRemaining - seconds);
         }
 
         public void Cancel()
@@ -171,6 +198,7 @@ namespace SilentBlade.Enemies
         private void ClearSequence()
         {
             Stage = AttackStage.None;
+            IsSpecial = false;
             _followUps = null;
             _sequenceTarget = null;
             CurrentAttackDefinition = null;
@@ -183,7 +211,7 @@ namespace SilentBlade.Enemies
         public void ResetAttacks()
         {
             Cancel();
-            CooldownRemaining = 0f;
+            CooldownRemaining = SpecialCooldownRemaining = 0f;
             SuccessfulHitCount = 0;
             ReleasedProjectileCount = 0;
             CompletedSequenceCount = 0;
@@ -199,16 +227,16 @@ namespace SilentBlade.Enemies
                 if (ReferenceEquals(target, _combatant) || (target is Behaviour actor && !actor.isActiveAndEnabled)) return;
                 _shots ??= new List<EnemyProjectile>(2);
                 _shots.Add(EnemyProjectile.Launch(this, _combatant, _motor, target,
-                    CurrentAttackDefinition.Projectile, _castFacing));
+                    CurrentAttackDefinition.Projectile, _castFacing, _committedDamage));
                 ReleasedProjectileCount++;
                 return;
             }
 
             Vector2 targetPosition = target.Position;
-            if ((targetPosition.x - _motor.Position.x) * _motor.FacingDirection < 0f || !IsInRange(targetPosition)) return;
+            if ((targetPosition.x - _motor.Position.x) * _motor.FacingDirection < 0f || !IsInRange(targetPosition, _committedRange)) return;
 
             _contactResolved = true;
-            if (target.ReceiveHit(new HitInfo(_combatant.OpponentData.baseDamage, _combatant)).WasApplied)
+            if (target.ReceiveHit(new HitInfo(_committedDamage, _combatant)).WasApplied)
             {
                 SuccessfulHitCount++;
             }

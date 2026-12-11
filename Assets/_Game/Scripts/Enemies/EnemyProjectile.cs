@@ -15,6 +15,7 @@ namespace SilentBlade.Enemies
         private Vector2 _previousCenter;
         private float _radius, _remaining, _lifetime, _edge;
         private bool _hasCollider;
+        private float _visualPulse;
         public EnemyCombatant Owner { get; private set; }
         public int Damage { get; private set; }
         public int FacingDirection { get; private set; }
@@ -26,7 +27,7 @@ namespace SilentBlade.Enemies
         HitResult ICombatTarget.ReceiveHit(HitInfo hit) => default;
 
         internal static EnemyProjectile Launch(EnemyAttackRunner runner, EnemyCombatant owner,
-            EnemyMotor2D motor, ICombatTarget target, ProjectileSettings settings, int direction)
+            EnemyMotor2D motor, ICombatTarget target, ProjectileSettings settings, int direction, int damage)
         {
             var go = new GameObject("EnemyProjectile", typeof(SpriteRenderer));
             if (go.scene != owner.gameObject.scene) SceneManager.MoveGameObjectToScene(go, owner.gameObject.scene);
@@ -37,12 +38,13 @@ namespace SilentBlade.Enemies
             sprite.flipX = direction < 0;
             shot._runner = runner;
             shot.Owner = owner;
-            shot.Damage = owner.OpponentData.baseDamage;
+            shot.Damage = damage;
             shot.FacingDirection = direction;
             shot.Speed = settings.speed;
             shot._remaining = settings.distance;
             shot._lifetime = settings.lifetime;
             shot._radius = settings.halfSize;
+            shot._visualPulse = settings.visualPulse;
             shot._edge = direction > 0 ? motor.RightEdge : motor.LeftEdge;
             shot._target = target;
             if (target is Component actor) shot._hasCollider = actor.TryGetComponent(out shot._collider);
@@ -95,6 +97,8 @@ namespace SilentBlade.Enemies
             Position = next;
             transform.position = next;
             _lifetime -= seconds;
+            if (_visualPulse > 0f)
+                transform.localScale = new Vector3(1f, 1f + Mathf.Sin(_lifetime * 25f) * _visualPulse, 1f);
             _remaining -= travel;
             if (travel >= wall || _lifetime <= 0f || _remaining <= 0f) Despawn();
         }
