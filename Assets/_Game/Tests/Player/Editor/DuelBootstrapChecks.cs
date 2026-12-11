@@ -1,4 +1,5 @@
 using System;
+using System.Reflection;
 using SilentBlade.Combat.Prototype;
 using SilentBlade.Core;
 using SilentBlade.Player;
@@ -41,7 +42,9 @@ namespace SilentBlade.Tests.Player
                 PlayerController player = bootstrap.Player;
                 var enemy = bootstrap.Enemy;
                 Require(player != null && enemy != null, "Bootstrap must spawn the hero and the enemy.");
-                enemy.ResetHealth(); // Awake does not run outside Play Mode
+                // Awake does not run outside Play Mode; run the enemy's own initialisation by hand.
+                foreach (MonoBehaviour behaviour in enemy.GetComponents<MonoBehaviour>())
+                    behaviour.GetType().GetMethod("Awake", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)?.Invoke(behaviour, null);
                 Check("Fighters spawned and hero targets the enemy", () =>
                     Require(ReferenceEquals(player.Target, enemy) && player.Combatant.IsAlive && enemy.IsAlive, "Hero must target a living enemy."));
                 Check("Camera framed for world sprites", () =>
@@ -57,23 +60,56 @@ namespace SilentBlade.Tests.Player
                     Require(enemyHpEvents == 1 && lastEnemyHp == enemy.MaxHealth - 10, "Enemy HP event not forwarded.");
                 });
 
-                Check("Enemy KO finishes the duel as a victory, once", () =>
+                DuelRoundManager rounds = bootstrap.Rounds;
+                Require(rounds != null, "Bootstrap must add the round manager.");
+
+                Check("First KO wins a round, not the duel", () =>
                 {
                     enemy.ReceiveHit(new HitInfo(int.MaxValue));
-                    Require(duelResult == true && bootstrap.IsFinished, "Victory must be reported.");
-                    duelResult = null;
+                    Require(rounds.PlayerWins == 1 && rounds.EnemyWins == 0 && duelResult == null, "Round 1 should go to the hero only.");
+                    Require(rounds.State == DuelRoundManager.Phase.RoundOver, "Duel must wait for the next round.");
                     player.Combatant.ReceiveHit(new HitInfo(int.MaxValue));
-                    Require(duelResult == null, "A finished duel must not report twice.");
+                    Require(rounds.EnemyWins == 0, "A KO after the round ended must not score.");
                 });
 
-                Check("Second Wind from the result window revives the hero", () =>
+                Check("Next round resets both fighters, keeps Blight and the clock restarts", () =>
                 {
+                    player.AddBlight(0.5f);
+                    float blight = player.Blight;
+                    rounds.StartNextRound();
+                    Require(rounds.Round == 2 && rounds.State == DuelRoundManager.Phase.Fighting, "Round 2 must start.");
+                    Require(player.Combatant.CurrentHealth == player.Combatant.MaxHealth && enemy.CurrentHealth == enemy.MaxHealth, "Both fighters must be at full HP.");
+                    Require(Mathf.Approximately(player.Blight, blight), "Blight must carry over between rounds.");
+                    Require(Mathf.Approximately(rounds.TimeRemaining, setup.roundSeconds), "Round clock must restart.");
+                });
+
+                Check("Time-out gives the round to the fighter with more HP", () =>
+                {
+                    enemy.ReceiveHit(new HitInfo(enemy.MaxHealth / 2));
+                    rounds.AdvanceTimer(setup.roundSeconds + 1f);
+                    Require(rounds.PlayerWins == 2 && duelResult == true && rounds.IsDuelOver, "Hero should win on time and take the duel 2-0.");
+                });
+
+                Check("Second Wind after a lost duel takes back the last round and revives the hero", () =>
+                {
+                    // Fresh duel lost 0-2, then the rewarded ad restores 40% HP through the HUD.
+                    Object.DestroyImmediate(rounds);
+                    var lost = bootstrap.gameObject.AddComponent<DuelRoundManager>();
+                    player.ResetPlayer();
+                    enemy.ResetHealth();
+                    lost.Begin(setup, player, enemy, null);
+                    player.Combatant.ReceiveHit(new HitInfo(int.MaxValue));
+                    lost.StartNextRound();
+                    duelResult = null;
+                    player.Combatant.ReceiveHit(new HitInfo(int.MaxValue));
+                    Require(lost.EnemyWins == 2 && duelResult == false, "Hero should lose 0-2.");
                     CombatEvents.RaisePlayerHpChanged(40, 100);
                     Require(player.Combatant.IsAlive && player.Combatant.CurrentHealth == Mathf.RoundToInt(player.Combatant.MaxHealth * 0.4f),
                         "Hero must come back with 40% HP.");
+                    Require(lost.EnemyWins == 1 && lost.State == DuelRoundManager.Phase.Fighting, "Deciding round must be taken back.");
                 });
 
-                Debug.Log("[Duel Checks] 6/6 checks passed.");
+                Debug.Log("[Duel Checks] 8/8 checks passed.");
             }
             finally
             {
