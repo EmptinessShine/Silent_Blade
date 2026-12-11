@@ -11,6 +11,7 @@ namespace SilentBlade.Data
         [SerializeField, Range(0.1f, 1f)] private float patrolSpeedMultiplier = 0.45f;
         [SerializeField, Min(0.01f)] private float chaseSpeedMultiplier = 1f;
         [SerializeField, Min(0.01f)] private float attackRangeMultiplier = 1f;
+        [SerializeField, Min(0.01f)] private float attackCooldownMultiplier = 1f;
         [SerializeField] private EnemyAttackDefinition basicAttack = new EnemyAttackDefinition();
         [SerializeField] private EnemyAttackDefinition[] followUpAttacks = System.Array.Empty<EnemyAttackDefinition>();
 
@@ -32,6 +33,7 @@ namespace SilentBlade.Data
         public float PatrolSpeedMultiplier => Mathf.Clamp(patrolSpeedMultiplier, 0.1f, 1f);
         public float ChaseSpeed(OpponentData data) => data.chaseSpeed * Mathf.Max(0.01f, chaseSpeedMultiplier);
         public float AttackRange(OpponentData data) => Mathf.Max(0f, data.attackRange * Mathf.Max(0.01f, attackRangeMultiplier));
+        public float AttackCooldown(OpponentData data) => Mathf.Max(0f, data.attackCooldown * Mathf.Max(0.01f, attackCooldownMultiplier));
         public bool RetreatAfterCombo => retreatAfterCombo;
         public EnemyAttackDefinition BasicAttack => basicAttack;
         public IReadOnlyList<EnemyAttackDefinition> FollowUpAttacks =>

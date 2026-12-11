@@ -131,7 +131,9 @@ namespace SilentBlade.Enemies
                         }
                         CompletedSequenceCount++;
                         ClearSequence();
-                        CooldownRemaining = Mathf.Max(0f, _combatant.OpponentData.attackCooldown);
+                        var data = _combatant.OpponentData;
+                        var profile = _controller != null ? _controller.Behavior : null;
+                        CooldownRemaining = profile != null ? profile.AttackCooldown(data) : Mathf.Max(0f, data.attackCooldown);
                         break;
                 }
             }
