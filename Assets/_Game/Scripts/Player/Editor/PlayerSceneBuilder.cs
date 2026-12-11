@@ -68,6 +68,11 @@ namespace SilentBlade.PlayerEditor
             SetField(combatant, "config", config);
             root.AddComponent<PlayerController>();
             root.AddComponent<PlayerInputBridge>();
+            // Visual layer (Forge gear + procedural animation); the wardrobe loads itself from Resources/Player/HeroWardrobe.
+            var appearance = root.AddComponent<HeroAppearance>();
+            SetField(appearance, "visualRoot", visual);
+            SetField(appearance, "wardrobe", AssetDatabase.LoadAssetAtPath<HeroWardrobe>("Assets/_Game/Resources/Player/HeroWardrobe.asset"));
+            root.AddComponent<HeroAnimator>();
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             Object.DestroyImmediate(root);
