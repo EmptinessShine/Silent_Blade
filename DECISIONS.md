@@ -102,3 +102,14 @@
   - The enemy can deal damage after the round ends.
   - The HUD demo timer keeps running alongside the real round timer.
 - **What I changed & verified:** The automated checks confirmed that the Guard blocked a heavy attack and dealt damage only once during the `Active` phase of its counterattack. All 34 Enemy AI checks passed. All 24 Player, Duel Bootstrap, and Hero Visual checks passed. Of the 32 additional integration checks, 23 passed. In total, 81 of 90 checks passed. I completed Stage 3.5 testing. Production integration still needs more work.
+
+### 5. Enemy Visual System and Procedural Animations (Stage 4)
+- **My decision & step:** I used the Hero visual system as a reference. I chose three reusable parts for enemies. `EnemyVisualProfile` stores the sprites and joint settings. `EnemyAppearance` builds the rig at runtime and keeps the placeholder visible if the rig cannot be built. `EnemyAnimator` controls the poses. I used seven original sprites for Possessed Guard.
+- **How I directed AI / problems encountered:** I asked Codex to study the Hero rig and match the animations to the existing FSM and attack phases without changing gameplay logic.
+  - The mirrored grip test used `Transform.right`, which ignored the flipped scale. Codex changed the test to use `TransformVector`.
+  - The Guard's foot went through the ground during a spear thrust. Codex added control points on the soles and adjusted the visual height and final death pose.
+  - In V45-01, the dead Guard fell again when `EnemyAnimator` was turned off and back on. Codex fixed the component so a dead Guard stays down. A reset restores the living pose, and the next death plays normally. Codex added six permanent regression checks.
+- **What I changed & verified:** I checked the procedural animations in `Scene_PlayerTest` and `Scene_EnemyAITest`. They cover idle, patrol, chase, attack (`Windup`, `Active`, `Recovery`), block, retreat, counterattack, hurt, death, and reset. The automated checks also confirmed that both hands stayed on the spear and the Guard lined up with the ground.
+  - Enemy checks passed 77/77 in total. Foundation passed 7/7, Behavior 10/10, Tactical 17/17, Visual 12/12, and Animation 31/31.
+  - Player-related checks passed 24/24. The permanent checks passed 101/101. The additional Stage 4.5 audit passed 8/8, bringing the final result to 109/109. C# compiled with zero errors and warnings.
+  - The six Stage 3.5 integration issues remain open. Stage 4.5.1 did not include a rerun of those checks. Android performance is still unverified. The visual system is reusable, but I have not yet confirmed that it works for all seven remaining enemies.

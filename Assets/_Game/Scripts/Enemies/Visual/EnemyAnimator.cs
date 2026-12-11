@@ -1,0 +1,308 @@
+using UnityEngine;
+using Stage = SilentBlade.Enemies.EnemyAttackRunner.AttackStage;
+
+namespace SilentBlade.Enemies
+{
+    // Observe the controller after its physics tick, including on frames with several ticks.
+    [DefaultExecutionOrder(100)]
+    [DisallowMultipleComponent]
+    public sealed class EnemyAnimator : MonoBehaviour
+    {
+        // All values are local deltas from the profile, never changes to the fighter root.
+        public struct Pose
+        {
+            public Vector2 RootOffset, BodyOffset;
+            public float RootAngle, BodyAngle, HeadAngle;
+            public float ArmFront, ArmBack, ShinFront, ShinBack;
+            public float Primary, Secondary, LiftFront, LiftBack;
+
+            public static Pose Blend(Pose a, Pose b, float t) => new Pose
+            {
+                RootOffset = Vector2.Lerp(a.RootOffset, b.RootOffset, t),
+                BodyOffset = Vector2.Lerp(a.BodyOffset, b.BodyOffset, t),
+                RootAngle = Mathf.Lerp(a.RootAngle, b.RootAngle, t),
+                BodyAngle = Mathf.Lerp(a.BodyAngle, b.BodyAngle, t),
+                HeadAngle = Mathf.Lerp(a.HeadAngle, b.HeadAngle, t),
+                ArmFront = Mathf.Lerp(a.ArmFront, b.ArmFront, t),
+                ArmBack = Mathf.Lerp(a.ArmBack, b.ArmBack, t),
+                ShinFront = Mathf.Lerp(a.ShinFront, b.ShinFront, t),
+                ShinBack = Mathf.Lerp(a.ShinBack, b.ShinBack, t),
+                Primary = Mathf.Lerp(a.Primary, b.Primary, t),
+                Secondary = Mathf.Lerp(a.Secondary, b.Secondary, t),
+                LiftFront = Mathf.Lerp(a.LiftFront, b.LiftFront, t),
+                LiftBack = Mathf.Lerp(a.LiftBack, b.LiftBack, t)
+            };
+        }
+
+        private EnemyAppearance _appearance;
+        private EnemyController _controller;
+        private EnemyCombatant _combatant;
+        private EnemyMotor2D _motor;
+        private EnemyAttackRunner _attacks;
+        private SpriteRenderer _ground;
+        private Pose _basePose, _entry, _fallFrom;
+        private Stage _stage;
+        private double _stageStart;
+        private int _seenCounters;
+        private float _breath, _stride, _motion, _lastX, _hurt, _fall;
+        private bool _sampled, _dying;
+
+        public Pose Current { get; private set; }
+        public bool IsCounterattack { get; private set; }
+        public EnemyState State => _controller != null ? _controller.State : EnemyState.Patrol;
+        public Stage AttackStage => _attacks != null ? _attacks.Stage : Stage.None;
+        public int FacingDirection => _motor != null ? _motor.FacingDirection : 0;
+
+        private void OnEnable()
+        {
+            _appearance = GetComponent<EnemyAppearance>();
+            _controller = GetComponent<EnemyController>();
+            _combatant = GetComponent<EnemyCombatant>();
+            _motor = GetComponent<EnemyMotor2D>();
+            _attacks = GetComponent<EnemyAttackRunner>();
+            var floor = GameObject.Find("Ground");
+            _ground = floor != null && floor.scene == gameObject.scene ? floor.GetComponent<SpriteRenderer>() : null;
+            if (_combatant != null) _combatant.HealthChanged += OnHealthChanged;
+            // Death can also occur while unsubscribed. Show the final pose before the first frame.
+            if (_combatant != null && !_combatant.IsAlive)
+            {
+                _fall = 1f;
+                Step(0f);
+                return;
+            }
+            ResetVisual();
+        }
+
+        private void OnDisable()
+        {
+            if (_combatant != null) _combatant.HealthChanged -= OnHealthChanged;
+            if (_combatant == null || _combatant.IsAlive) ResetVisual();
+        }
+
+        private void OnHealthChanged(int current, int max)
+        {
+            if (current == max && max > 0) ResetVisual();
+            else if (_appearance != null && _appearance.IsBuilt) _hurt = _appearance.Profile.flashSeconds;
+        }
+
+        public void ResetVisual()
+        {
+            Current = _basePose = _entry = _fallFrom = default;
+            _breath = _stride = _motion = _hurt = _fall = 0f;
+            _dying = _sampled = IsCounterattack = false;
+            _stage = Stage.None;
+            _seenCounters = 0;
+            if (_appearance == null || !_appearance.IsBuilt) return;
+            _appearance.RestoreDefaultPose();
+            if (isActiveAndEnabled) Present(default, 0f);
+        }
+
+        private void ObserveStage()
+        {
+            var next = AttackStage;
+            int count = _controller != null ? _controller.CounterattackCount : 0;
+            if (next == Stage.None) IsCounterattack = false;
+            else if (count > _seenCounters) IsCounterattack = true;
+            _seenCounters = count;
+            if (_stage == next) return;
+            _stage = next;
+            _stageStart = Time.fixedTimeAsDouble;
+            _entry = _basePose;
+        }
+
+        private void FixedUpdate()
+        {
+            if (_appearance == null || !_appearance.IsBuilt || _motor == null) return;
+            ObserveStage();
+            float x = _motor.Position.x;
+            float dx = _sampled ? (x - _lastX) * FacingDirection : 0f;
+            _sampled = true;
+            _lastX = x;
+            float speed = _combatant != null && _combatant.OpponentData != null
+                ? _combatant.OpponentData.chaseSpeed : 0f;
+            float maxStep = speed * Time.fixedDeltaTime;
+            if (maxStep <= 0f || Mathf.Abs(dx) > maxStep * 1.5f ||
+                (State != EnemyState.Patrol && State != EnemyState.Chase && State != EnemyState.Retreat))
+                dx = 0f;
+            _motion = maxStep > 0f ? Mathf.Clamp01(Mathf.Abs(dx) / maxStep) : 0f;
+            if (_motion > 0f)
+                _stride = Mathf.Repeat(_stride + dx * _appearance.Profile.walkCycleSpeed / speed, 2f * Mathf.PI);
+        }
+
+        private void LateUpdate() => Step(Time.deltaTime);
+
+        public void Step(float dt)
+        {
+            if (!isActiveAndEnabled || _appearance == null || !_appearance.IsBuilt) return;
+            var profile = _appearance.Profile;
+            dt = Mathf.Max(0f, dt);
+            ObserveStage();
+            float flash = profile.flashSeconds > 0f ? Mathf.Clamp01(_hurt / profile.flashSeconds) : 0f;
+            _hurt = Mathf.Max(0f, _hurt - dt);
+            if (State == EnemyState.Dead || (_combatant != null && !_combatant.IsAlive))
+            {
+                if (!_dying)
+                {
+                    _fallFrom = _basePose;
+                    _dying = true;
+                }
+                _fall = Mathf.Min(1f, _fall + dt / profile.fallSeconds);
+                var down = new Pose
+                {
+                    RootAngle = -90f, RootOffset = Vector2.up * profile.fallenHeight,
+                    HeadAngle = -10f, ArmFront = -10f, Primary = 83f,
+                    ShinFront = -14f, ShinBack = 13f
+                };
+                var fall = Pose.Blend(_fallFrom, down, Mathf.SmoothStep(0f, 1f, _fall * _fall));
+                Present(fall, Mathf.Min(flash, 1f - _fall));
+                return;
+            }
+
+            _breath = Mathf.Repeat(_breath + dt * 2.8f, 2f * Mathf.PI);
+            var stance = Stance(profile);
+            if (_stage != Stage.None && _controller != null && _controller.Behavior != null)
+                _basePose = AttackPose(profile, stance);
+            else
+                _basePose = Pose.Blend(_basePose, stance, 1f - Mathf.Exp(-profile.poseSmoothing * dt));
+
+            var pose = _basePose;
+            float recoil = flash * flash * (State == EnemyState.Block ? 0.28f : 1f);
+            pose.HeadAngle += recoil * 9f;
+            pose.BodyAngle += recoil * 4f;
+            pose.BodyOffset.x -= recoil * 0.036f;
+            Present(pose, flash);
+        }
+
+        private Pose Stance(EnemyVisualProfile profile)
+        {
+            if (State == EnemyState.Block)
+                return new Pose { BodyAngle = 4f, HeadAngle = -10f, ArmFront = 12f,
+                    Primary = 13f, BodyOffset = new Vector2(-0.035f, -0.025f) };
+
+            float breath = Mathf.Sin(_breath);
+            float swing = Mathf.Sin(_stride) * Mathf.Sqrt(_motion);
+            float lean = State == EnemyState.Retreat ? 5f : State == EnemyState.Chase ? -6f : -2f;
+            float lift = 0.035f * Mathf.Cos(_stride) * _motion;
+            float arm = breath * 1.2f - swing * 4f;
+            return new Pose
+            {
+                BodyOffset = Vector2.up * (breath * profile.breathingAmplitude + 0.016f * swing * swing),
+                BodyAngle = lean * _motion, HeadAngle = -lean * _motion * 0.7f - breath,
+                LiftFront = Mathf.Max(0f, lift), LiftBack = Mathf.Max(0f, -lift),
+                ShinFront = swing * profile.strideDegrees, ShinBack = -swing * profile.strideDegrees,
+                ArmFront = arm, ArmBack = -arm, Primary = -arm + swing * 1.5f + breath
+            };
+        }
+
+        private Pose AttackPose(EnemyVisualProfile profile, Pose stance)
+        {
+            // The runner alone decides phase transitions. Only interpolate within the observed phase.
+            var attack = _controller.Behavior.BasicAttack;
+            if (attack == null) return stance;
+            float elapsed = Mathf.Max(0f, (float)(Time.timeAsDouble - _stageStart));
+            if (_stage == Stage.Windup)
+            {
+                var ready = new Pose
+                {
+                    BodyOffset = new Vector2(-profile.thrustReach * 0.65f, -0.025f),
+                    BodyAngle = 5f, HeadAngle = -8f,
+                    ArmFront = IsCounterattack ? -9f : -21f, Primary = IsCounterattack ? 18f : 8f
+                };
+                float t = Mathf.Clamp01(elapsed / attack.WindupSeconds);
+                var draw = Pose.Blend(_entry, ready, Mathf.SmoothStep(0f, 1f, t * 1.35f));
+                // Begin accelerating out of the held pose just before the phase boundary.
+                return Pose.Blend(draw, Thrust(profile, 0f), 0.42f * Mathf.SmoothStep(0f, 1f, (t - 0.8f) * 5f));
+            }
+            if (_stage == Stage.Active)
+            {
+                // Contact can occur on the first Active tick. Extend immediately, then follow through.
+                float follow = Mathf.Sin(Mathf.PI * Mathf.Clamp01(elapsed / attack.ActiveSeconds));
+                return Thrust(profile, follow);
+            }
+            return Pose.Blend(_entry, stance, Mathf.SmoothStep(0f, 1f, elapsed / attack.RecoverySeconds));
+        }
+
+        private static Pose Thrust(EnemyVisualProfile p, float follow) => new Pose
+        {
+            BodyOffset = new Vector2(p.thrustReach * (1f + follow * 0.18f), -0.018f),
+            BodyAngle = -9f, HeadAngle = 6f, ArmFront = 26f + 3f * follow,
+            Primary = -42f - 3f * follow, ShinFront = 6f, ShinBack = -7f
+        };
+
+        // Evaluate the lower end of the sole segment in rig space without reading last frame's transforms.
+        private static float SoleY(EnemyVisualProfile.Part shin, Vector3 sole, float angle, float lift, float tilt)
+        {
+            float radians = (angle + shin.restAngle) * Mathf.Deg2Rad + tilt;
+            float sin = Mathf.Sin(radians);
+            return shin.offset.x * Mathf.Sin(tilt) + (shin.offset.y + lift) * Mathf.Cos(tilt)
+                + Mathf.Min(sole.x * sin, sole.y * sin) + sole.z * Mathf.Cos(radians);
+        }
+
+        private void Present(Pose pose, float flash)
+        {
+            var p = _appearance.Profile;
+            if (_ground != null && p.groundSnapLimit > 0f)
+            {
+                float offset = _ground.bounds.max.y - transform.position.y;
+                if (Mathf.Abs(offset) <= p.groundSnapLimit) pose.RootOffset.y += offset;
+            }
+            if (p.frontSole.z < 0f && p.backSole.z < 0f && pose.RootAngle > -75f)
+            {
+                float tilt = (pose.BodyAngle + p.body.restAngle + pose.RootAngle) * Mathf.Deg2Rad;
+                float low = Mathf.Min(SoleY(p.shinFront, p.frontSole, pose.ShinFront, pose.LiftFront, tilt),
+                    SoleY(p.shinBack, p.backSole, pose.ShinBack, pose.LiftBack, tilt));
+                Vector2 hip = p.body.offset + pose.BodyOffset;
+                float root = pose.RootAngle * Mathf.Deg2Rad;
+                float contact = low + hip.x * Mathf.Sin(root) + hip.y * Mathf.Cos(root);
+                // Keep the origin at the scene floor. Transfer stance corrections to the hip.
+                if (!_dying) pose.BodyOffset.y += Mathf.Max(0f, -contact - 0.004f);
+                else pose.RootOffset.y += Mathf.Max(0f, -contact - p.fallenHeight * (-pose.RootAngle / 90f));
+            }
+            if (p.twoHanded) AlignGrip(ref pose, p);
+            ApplyPose(pose);
+            _appearance.SetTint(Color.Lerp(Color.white, p.damageTint, flash));
+        }
+
+        // Intersect the shaft line with the arc reachable by the rear hand in body space.
+        // The forward intersection keeps the arm rigid and lets its grip slide along the shaft.
+        private static void AlignGrip(ref Pose pose, EnemyVisualProfile p)
+        {
+            float front = p.armFront.restAngle + pose.ArmFront;
+            Vector2 grip = p.armFront.offset + (Vector2)(Quaternion.Euler(0f, 0f, front) *
+                (p.handFront + p.primaryEquipment.offset));
+            Vector2 axis = Quaternion.Euler(0f, 0f, front + p.primaryEquipment.restAngle + pose.Primary) * Vector3.up;
+            Vector2 delta = grip - p.armBack.offset;
+            float along = Vector2.Dot(delta, axis);
+            float radius = p.handBack.magnitude;
+            if (radius < 0.0001f) return;
+            float reach = Mathf.Sqrt(Mathf.Max(0f, radius * radius - delta.sqrMagnitude + along * along));
+            Vector2 arm = delta + axis * (reach - along);
+            pose.ArmBack = Mathf.DeltaAngle(p.armBack.restAngle, Vector2.SignedAngle(p.handBack, arm));
+        }
+
+        public void ApplyPose(Pose pose)
+        {
+            var rig = _appearance;
+            if (!isActiveAndEnabled || rig == null || !rig.IsBuilt) return;
+            Current = pose;
+            var profile = rig.Profile;
+            rig.Rig.SetLocalPositionAndRotation(pose.RootOffset, Quaternion.Euler(0f, 0f, pose.RootAngle));
+            rig.Body.localPosition = profile.body.offset + pose.BodyOffset;
+            Rotate(rig.Body, profile.body, pose.BodyAngle);
+            Rotate(rig.Head, profile.head, pose.HeadAngle);
+            Rotate(rig.ArmFront, profile.armFront, pose.ArmFront);
+            Rotate(rig.ArmBack, profile.armBack, pose.ArmBack);
+            rig.ShinFront.localPosition = profile.shinFront.offset + Vector2.up * pose.LiftFront;
+            rig.ShinBack.localPosition = profile.shinBack.offset + Vector2.up * pose.LiftBack;
+            Rotate(rig.ShinFront, profile.shinFront, pose.ShinFront);
+            Rotate(rig.ShinBack, profile.shinBack, pose.ShinBack);
+            Rotate(rig.Primary, profile.primaryEquipment, pose.Primary);
+            Rotate(rig.Secondary, profile.secondaryEquipment, pose.Secondary);
+        }
+
+        private static void Rotate(Transform node, EnemyVisualProfile.Part part, float delta)
+        {
+            if (node != null) node.localRotation = Quaternion.Euler(0f, 0f, part.restAngle + delta);
+        }
+    }
+}

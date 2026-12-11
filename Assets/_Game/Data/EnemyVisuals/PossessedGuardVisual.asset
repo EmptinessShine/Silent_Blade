@@ -1,0 +1,67 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c0fd0a8a79c4bd788addd92716e4bb3, type: 3}
+  m_Name: PossessedGuardVisual
+  m_EditorClassIdentifier: Assembly-CSharp::SilentBlade.Enemies.EnemyVisualProfile
+  visualId: possessed_guard
+  sortingLayerId: 0
+  groupOrder: 1
+  body:
+    sprite: {fileID: 21300000, guid: 2c60d5a1814010af0d47c3bc7d639c3b, type: 3}
+    offset: {x: 0, y: 0.9133333}
+    restAngle: 0
+    order: 3
+  head:
+    sprite: {fileID: 21300000, guid: d40663bad18668f3c7454f42e5df52f7, type: 3}
+    offset: {x: 0.0333333, y: 0.5266667}
+    restAngle: 0
+    order: 4
+  armFront:
+    sprite: {fileID: 21300000, guid: aca517e85ed4cf40c45121a9dab9ba30, type: 3}
+    offset: {x: -0.2066667, y: 0.3866667}
+    restAngle: 45
+    order: 7
+  armBack:
+    sprite: {fileID: 21300000, guid: b6ea9a310cd6c8181fce059b737bfed1, type: 3}
+    offset: {x: 0.1666667, y: 0.3633333}
+    restAngle: 84
+    order: 0
+  shinFront:
+    sprite: {fileID: 21300000, guid: f2232f047dd1c905d7f08da357fb883d, type: 3}
+    offset: {x: 0.2066667, y: -0.4566667}
+    restAngle: 2
+    order: 2
+  shinBack:
+    sprite: {fileID: 21300000, guid: ace49a819db61fbd5704b65e263691c9, type: 3}
+    offset: {x: -0.24, y: -0.44}
+    restAngle: -2
+    order: 1
+  primaryEquipment:
+    sprite: {fileID: 21300000, guid: 29d66af1157557b853f70b93995758ea, type: 3}
+    offset: {x: 0, y: 0}
+    restAngle: -108
+    order: 6
+  handFront: {x: 0.058, y: -0.5365}
+  handBack: {x: 0.0254, y: -0.57676}
+  poseSmoothing: 14
+  walkCycleSpeed: 11
+  breathingAmplitude: 0.006
+  flashSeconds: 0.18
+  damageTint: {r: 1, g: 0.45, b: 0.42, a: 1}
+  twoHanded: 1
+  strideDegrees: 16
+  thrustReach: 0.09
+  fallSeconds: 0.56
+  fallenHeight: 0.31
+  groundSnapLimit: 0.12
+  frontSole: {x: -0.08, y: 0.16, z: -0.456}
+  backSole: {x: -0.08, y: 0.145, z: -0.469}
