@@ -91,3 +91,14 @@
   - I manually ran the tactical checks in Unity. All 17 passed with zero Console errors or warnings.
   - In a separate batch run, Codex ran all 34 automated checks successfully. Foundation passed 7/7, Behavior passed 10/10, and Tactical passed 17/17. The automated checks covered death during an active block, counterattack damage during `Active`, and prevention of repeated retreat during cooldown.
   - Integration with the main Player system is planned for a later stage. Final enemy sprites and animations are also pending.
+
+### 4. Player and Enemy AI Integration Testing (Stage 3.5)
+- **My decision & step:** I tested Possessed Guard against Yelnur's real Player in `Scene_PlayerTest`. I checked damage in both directions, blocking, retreat, and death. I used `Reset Scenario` and saw both fighters return to 100 HP. The counters and Blight returned to zero.
+- **How I directed AI / problems encountered:** I asked Codex to run the automated checks in separate copies of the project. I could not confirm counterattacks by watching the test panel, so I asked Codex to test them with fixed chance rolls. The tests found six issues that are still open.
+  - The fighters can pass through each other.
+  - Knockback can still move the enemy after death.
+  - Reset does not stop an active knockback.
+  - `Scene_Duel` still spawns Possessed Guard when I select Valdrin.
+  - The enemy can deal damage after the round ends.
+  - The HUD demo timer keeps running alongside the real round timer.
+- **What I changed & verified:** The automated checks confirmed that the Guard blocked a heavy attack and dealt damage only once during the `Active` phase of its counterattack. All 34 Enemy AI checks passed. All 24 Player, Duel Bootstrap, and Hero Visual checks passed. Of the 32 additional integration checks, 23 passed. In total, 81 of 90 checks passed. I completed Stage 3.5 testing. Production integration still needs more work.
