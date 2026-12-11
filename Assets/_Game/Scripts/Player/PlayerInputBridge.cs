@@ -23,7 +23,7 @@ namespace SilentBlade.Player
         private void Awake()
         {
             _player = GetComponent<PlayerController>();
-            if (hud == null) hud = FindFirstObjectByType<CombatHUDController>();
+            if (hud == null) hud = FindAnyObjectByType<CombatHUDController>();
         }
 
         private void OnEnable()
