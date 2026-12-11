@@ -16,6 +16,7 @@ namespace SilentBlade.PlayerEditor
         public const string ConfigPath = "Assets/_Game/Data/Player/PlayerConfig.asset";
         public const string PrefabPath = "Assets/_Game/Prefabs/Player/Player.prefab";
         public const string ScenePath = "Assets/_Game/Tests/Player/Scenes/Scene_PlayerTest.unity";
+        public const string DuelSetupPath = "Assets/_Game/Resources/Player/DuelSetup.asset";
         private const string EnemyPrefabPath = "Assets/_Game/Prefabs/Enemies/PossessedGuard.prefab";
         private const string WhiteSpritePath = "Assets/_Game/Art/UI_White.png";
 
@@ -25,8 +26,9 @@ namespace SilentBlade.PlayerEditor
             PlayerConfig config = EnsureConfig();
             GameObject prefab = BuildPrefab(config);
             BuildScene(prefab);
+            BuildDuelSetup(prefab);
             AssetDatabase.SaveAssets();
-            Debug.Log($"[Player] Built {ConfigPath}, {PrefabPath} and {ScenePath}.");
+            Debug.Log($"[Player] Built {ConfigPath}, {PrefabPath}, {ScenePath} and {DuelSetupPath}.");
         }
 
         public static PlayerConfig EnsureConfig()
@@ -111,6 +113,24 @@ namespace SilentBlade.PlayerEditor
             sandbox.Configure(player.GetComponent<PlayerController>(), enemy, leftWall, rightWall);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
+        }
+
+        /// <summary>Data that DuelBootstrap uses to put the hero and the enemy into Scene_Duel.</summary>
+        public static DuelSetup BuildDuelSetup(GameObject playerPrefab)
+        {
+            EnsureFolder("Assets/_Game/Resources", "Player");
+            var setup = AssetDatabase.LoadAssetAtPath<DuelSetup>(DuelSetupPath);
+            if (setup == null)
+            {
+                setup = ScriptableObject.CreateInstance<DuelSetup>();
+                AssetDatabase.CreateAsset(setup, DuelSetupPath);
+            }
+
+            setup.playerPrefab = playerPrefab != null ? playerPrefab : AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+            setup.enemyPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(EnemyPrefabPath);
+            setup.blockSprite = AssetDatabase.LoadAssetAtPath<Sprite>(WhiteSpritePath);
+            EditorUtility.SetDirty(setup);
+            return setup;
         }
 
         private static BoxCollider2D CreateWall(Transform parent, string name, Sprite sprite, float x)
