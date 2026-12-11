@@ -54,6 +54,7 @@ namespace SilentBlade.UI
 
         private void OnEnable()
         {
+            AdMobTestRewardedService.AvailabilityChanged += Refresh;
             if (btnAdReward != null) btnAdReward.onClick.AddListener(HandleAdReward);
             if (btnPrimary != null) btnPrimary.onClick.AddListener(HandlePrimary);
             if (btnForge != null) btnForge.onClick.AddListener(() => GoToMenuPanel("forge"));
@@ -63,6 +64,7 @@ namespace SilentBlade.UI
 
         private void OnDisable()
         {
+            AdMobTestRewardedService.AvailabilityChanged -= Refresh;
             if (btnAdReward != null) btnAdReward.onClick.RemoveListener(HandleAdReward);
             if (btnPrimary != null) btnPrimary.onClick.RemoveListener(HandlePrimary);
             if (btnForge != null) btnForge.onClick.RemoveAllListeners();
@@ -109,23 +111,24 @@ namespace SilentBlade.UI
                     : $"{oppName} · +0 G";
             }
 
+            bool ready = AdMobTestRewardedService.Instance?.IsRewardedReady == true;
             if (_isVictory)
             {
-                if (btnAdReward != null) btnAdReward.interactable = !_adClaimedThisMatch;
+                if (btnAdReward != null) btnAdReward.interactable = ready && !_adClaimedThisMatch;
                 if (adRewardLabel != null)
                 {
                     adRewardLabel.text = LocalizationManager.Instance.Get(
-                        _adClaimedThisMatch ? "ui.result.claimed" : "ui.result.double_gold");
+                        _adClaimedThisMatch ? "ui.result.claimed" : ready ? "ui.result.double_gold" : "ui.ad.unavailable");
                 }
                 if (primaryLabel != null) primaryLabel.text = LocalizationManager.Instance.Get("ui.result.next");
             }
             else
             {
-                if (btnAdReward != null) btnAdReward.interactable = !_secondWindUsedThisMatch;
+                if (btnAdReward != null) btnAdReward.interactable = ready && !_secondWindUsedThisMatch;
                 if (adRewardLabel != null)
                 {
                     adRewardLabel.text = LocalizationManager.Instance.Get(
-                        _secondWindUsedThisMatch ? "ui.result.claimed" : "ui.result.second_wind");
+                        _secondWindUsedThisMatch ? "ui.result.claimed" : ready ? "ui.result.second_wind" : "ui.ad.unavailable");
                 }
                 if (primaryLabel != null) primaryLabel.text = LocalizationManager.Instance.Get("ui.result.retry");
             }
