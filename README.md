@@ -29,6 +29,7 @@
 - `Data/Opponents/` & `Data/Forge/` — `ScriptableObject` balance assets
 - `Prefabs/UI/` — shared UI prefabs (`Modal_Settings`)
 - `Resources/Localization/` — `ui_strings.json` (`kz`, `ru`, `en`)
+- `Resources/Arenas/` — four duel backgrounds selected by `OpponentData.arenaKey`. Direct play in `Scene_Duel` defaults to Forsaken Road. Keep the walking line 30% up from the bottom of each centred sprite. `DuelBootstrap` aligns it to `groundY` and preserves the side colliders.
 - `Scenes/` — `Scene_MainMenu.unity`, `Scene_Duel.unity`
 - `Scripts/` — `Core`, `Data`, `Localization`, `Save`, `Audio`, `Ads`, `UI`, `Editor`
 
@@ -47,6 +48,7 @@
 | `Assets/_Game/Art/Fonts/NotoSans-Regular.ttf`, `NotoSans-Bold.ttf` | Font (Latin + Cyrillic + Kazakh) | Google Noto Fonts (`notofonts`) | SIL OFL 1.1 |
 | `Assets/_Game/Art/Fonts/Cinzel-Bold.ttf` | Display title font (`SILENT BLADE`) | Google Fonts (`NDISCOVER/Cinzel`) | SIL OFL 1.1 |
 | `Assets/_Game/Art/UI/BG_MainMenu.jpg`, `BG_SubMenu.jpg` | Main Menu & Hub `2560×1440` 16:9 key art | AI-generated (`Blade Studio`) | CC0 / Project Asset |
+| `Assets/_Game/Resources/Arenas/BG_*.png` | Forsaken Road, Plague Bastion, Ashen Crypt, Throne Hall | AI-generated (OpenAI ImageGen) | Project Asset |
 | `Assets/_Game/Art/UI/UI_*.png` (13 sprites) | 9-slice ornate buttons, cards, header/footer bars, pills, divider, vignette, fire/ash particles | Procedural Pillow synthesis (`Blade Studio`) | CC0 1.0 |
 | `Assets/_Game/Art/UI/Icon_*.png` (7 icons) | 256×256 vector-style UI icons (`Blade`, `Armor`, `Blight`, `Gold`, `Shard`, `Boss`, `Chest`) | Procedural Pillow synthesis (`Blade Studio`) | CC0 1.0 |
 | `Assets/_Game/Audio/Music/Music_Menu.ogg` | Menu dark ambient music (`the_ritual_0.ogg`) | ShadowTrait (`OpenGameArt.org`) | CC0 1.0 |
