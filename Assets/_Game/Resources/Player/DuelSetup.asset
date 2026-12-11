@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 28cd70f4f792b427b97224c3542bcf3c, type: 3}
+  m_Name: DuelSetup
+  m_EditorClassIdentifier: Assembly-CSharp::SilentBlade.Player.DuelSetup
+  playerPrefab: {fileID: 6087887442758889898, guid: d0c250f9bc952469eb8c0b3bdbc334d5, type: 3}
+  enemyPrefab: {fileID: 100, guid: f1e69b257dc84561ba56141f83565a7c, type: 3}
+  playerSpawnX: -2.5
+  enemySpawnX: 2.5
+  groundY: -1.2
+  arenaHalfWidth: 5.8
+  blockSprite: {fileID: 21300000, guid: 8e791270247db49c69b4f29dce9c8299, type: 3}
+  groundColor: {r: 0.22, g: 0.19, b: 0.24, a: 1}
+  wallColor: {r: 0.35, g: 0.3, b: 0.38, a: 1}
+  cameraY: 0.5
+  cameraSize: 4.25
+  roundsToWin: 2
+  roundSeconds: 90
+  roundRestartDelay: 1.5
+  resultDelaySeconds: 1

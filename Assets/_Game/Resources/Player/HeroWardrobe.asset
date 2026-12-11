@@ -1,0 +1,97 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7385a426b3264f2f9cde8c606c73f643, type: 3}
+  m_Name: HeroWardrobe
+  m_EditorClassIdentifier: Assembly-CSharp::SilentBlade.Player.HeroWardrobe
+  armorTiers:
+  - id: novice
+    body: {fileID: 21300000, guid: ff6761f186b74786bca890207ee76aa6, type: 3}
+    head: {fileID: 21300000, guid: 1fc0bdb0f28d44f9ab42742fdd10af91, type: 3}
+    armFront: {fileID: 21300000, guid: 55e15d53160847208f976c6815de1530, type: 3}
+    armBack: {fileID: 21300000, guid: 6791ebda448b4126b61a17cab8fc31d9, type: 3}
+    shinFront: {fileID: 21300000, guid: 03ebee867f354af4b5af7797ca358db4, type: 3}
+    shinBack: {fileID: 21300000, guid: 3d800fdc7c9e4380989cf3d603ffde7d, type: 3}
+    shield: {fileID: 21300000, guid: 807c957a07684c86ba53c8ed4f9220b3, type: 3}
+    hip: {x: 0.025, y: 0.9333}
+    neck: {x: 0.0833, y: 0.5167}
+    shoulderFront: {x: 0.1917, y: 0.4083}
+    shoulderBack: {x: -0.2583, y: 0.4417}
+    kneeFront: {x: 0.2333, y: -0.4667}
+    kneeBack: {x: -0.3, y: -0.5333}
+    gripFront: {x: 0.1875, y: -0.5}
+    gripBack: {x: -0.0667, y: -0.5167}
+    armFrontAngle: 20.56
+    armBackAngle: -7.35
+  - id: order_guard
+    body: {fileID: 21300000, guid: 0feefd63e78b490aa2691992bc6dd4d8, type: 3}
+    head: {fileID: 21300000, guid: 49e9646139b146f0b7fbe7192f082eb2, type: 3}
+    armFront: {fileID: 21300000, guid: f492b9a842e8412486340bfdebb4c751, type: 3}
+    armBack: {fileID: 21300000, guid: 179bc5b4dd7f4ddba052d0277e191568, type: 3}
+    shinFront: {fileID: 21300000, guid: 7256c2bc05474a739b98e06e1bd07b7a, type: 3}
+    shinBack: {fileID: 21300000, guid: ad4e49732369470a8e7c750e8b07612f, type: 3}
+    shield: {fileID: 21300000, guid: 33709213a2154e3aa63063209470b701, type: 3}
+    hip: {x: 0.0333, y: 0.875}
+    neck: {x: 0.0667, y: 0.4417}
+    shoulderFront: {x: 0.2, y: 0.3917}
+    shoulderBack: {x: -0.2333, y: 0.425}
+    kneeFront: {x: 0.2, y: -0.55}
+    kneeBack: {x: -0.3417, y: -0.475}
+    gripFront: {x: 0.1583, y: -0.4917}
+    gripBack: {x: -0.075, y: -0.525}
+    armFrontAngle: 17.85
+    armBackAngle: -8.13
+  - id: order_knight
+    body: {fileID: 21300000, guid: 460c356b19754be982921c46f047c25e, type: 3}
+    head: {fileID: 21300000, guid: 8780a5481a294044a612a4f859f43387, type: 3}
+    armFront: {fileID: 21300000, guid: 0ee9f594568e4ca1b7e1052e67c2ffe5, type: 3}
+    armBack: {fileID: 21300000, guid: b0c5e78572ab4d1dbcb17276243f19c6, type: 3}
+    shinFront: {fileID: 21300000, guid: f74c5fdd733743838ae85ac68f679dfa, type: 3}
+    shinBack: {fileID: 21300000, guid: 8440b85184b9418597b4276754ca1ee3, type: 3}
+    shield: {fileID: 21300000, guid: 53a5de25c1254fe58dc37cad7b5cb176, type: 3}
+    hip: {x: -0.01, y: 0.8333}
+    neck: {x: 0.1, y: 0.425}
+    shoulderFront: {x: 0.225, y: 0.3417}
+    shoulderBack: {x: -0.1583, y: 0.3833}
+    kneeFront: {x: 0.2417, y: -0.4917}
+    kneeBack: {x: -0.275, y: -0.55}
+    gripFront: {x: 0.175, y: -0.45}
+    gripBack: {x: -0.0833, y: -0.4833}
+    armFrontAngle: 21.25
+    armBackAngle: -9.78
+  - id: ash_paladin
+    body: {fileID: 21300000, guid: 4612322889954b46900e4b863f5fa2d0, type: 3}
+    head: {fileID: 21300000, guid: 7e276fc86fa749aa8203b0a47ba61397, type: 3}
+    armFront: {fileID: 21300000, guid: 593987b36be043c6a9b1b4ccc96824b6, type: 3}
+    armBack: {fileID: 21300000, guid: c067c91051934a0ab52f386d24ea4934, type: 3}
+    shinFront: {fileID: 21300000, guid: 0e126864f44a42be86d10834d13abaef, type: 3}
+    shinBack: {fileID: 21300000, guid: 38abf77ac11246919232edc29463bab5, type: 3}
+    shield: {fileID: 21300000, guid: e61e738ee3b04f3fab9b0aff1d97c8d7, type: 3}
+    hip: {x: -0.0017, y: 0.8667}
+    neck: {x: 0.0833, y: 0.4333}
+    shoulderFront: {x: 0.2167, y: 0.4167}
+    shoulderBack: {x: -0.25, y: 0.3667}
+    kneeFront: {x: 0.2333, y: -0.4833}
+    kneeBack: {x: -0.3, y: -0.4917}
+    gripFront: {x: 0.1667, y: -0.525}
+    gripBack: {x: -0.025, y: -0.4667}
+    armFrontAngle: 17.61
+    armBackAngle: -3.07
+  weaponTiers:
+  - id: rusty_sword
+    sprite: {fileID: 21300000, guid: 1e785f9dd8fc4698b38222489dabdce5, type: 3}
+  - id: order_longsword
+    sprite: {fileID: 21300000, guid: 1e785f9dd8fc4698b38222489dabdce5, type: 3}
+  - id: cracked_blade
+    sprite: {fileID: 21300000, guid: dbd6d30be21542fc94da259e83724bff, type: 3}
+  - id: ashbrand
+    sprite: {fileID: 21300000, guid: 0c18f0e3efd54a7890627551b1ec78db, type: 3}
+  darkStrikeTint: {r: 1, g: 0.55, b: 0.3, a: 1}
