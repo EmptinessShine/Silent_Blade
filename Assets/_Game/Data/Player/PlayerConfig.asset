@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: adf35662e769e4ce280f32b81b14cd2d, type: 3}
+  m_Name: PlayerConfig
+  m_EditorClassIdentifier: Assembly-CSharp::SilentBlade.Player.PlayerConfig
+  baseMaxHp: 100
+  armorHpBonusPerLevel: 0.05
+  moveSpeed: 4.5
+  tapMoveSeconds: 0.25
+  lightAttack:
+    damage: 15
+    range: 1.5
+    windupSeconds: 0.12
+    activeSeconds: 0.08
+    recoverySeconds: 0.22
+    blightGainOnHit: 0.08
+    isHeavy: 0
+  heavyAttack:
+    damage: 28
+    range: 1.8
+    windupSeconds: 0.35
+    activeSeconds: 0.1
+    recoverySeconds: 0.4
+    blightGainOnHit: 0.14
+    isHeavy: 1
+  darkStrike:
+    damage: 52
+    range: 2.2
+    windupSeconds: 0.25
+    activeSeconds: 0.12
+    recoverySeconds: 0.5
+    blightGainOnHit: 0
+    isHeavy: 1
+  bladeDamageBonusPerLevel: 0.05
+  blockDamageReduction: 0.7
+  tapBlockSeconds: 0.5
+  blightGainOnBlock: 0.1
+  startingBlight: 0
+  blightGainBonusPerLevel: 0.1
+  hurtStunSeconds: 0.18
