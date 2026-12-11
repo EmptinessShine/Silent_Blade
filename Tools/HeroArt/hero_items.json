@@ -1,0 +1,89 @@
+{
+ "weapons": {
+  "Hero_Weapon_Plain": {
+   "file": "sword_plain.png",
+   "rotate": 45,
+   "height": 280,
+   "pivot": [
+    0.5,
+    0.17
+   ]
+  },
+  "Hero_Weapon_Dark": {
+   "file": "sword_dark.png",
+   "rotate": 45,
+   "height": 292,
+   "pivot": [
+    0.5,
+    0.17
+   ]
+  },
+  "Hero_Weapon_Rune": {
+   "file": "sword_rune.png",
+   "rotate": 45,
+   "height": 312,
+   "pivot": [
+    0.5,
+    0.17
+   ]
+  }
+ },
+ "shields": {
+  "Hero_Shield_Wood": {
+   "file": "shield_wood.png",
+   "height": 150
+  },
+  "Hero_Shield_Cross": {
+   "file": "shield_cross.png",
+   "height": 165
+  },
+  "Hero_Shield_Spiked": {
+   "file": "shield_spiked.png",
+   "height": 175
+  },
+  "Hero_Shield_Rune": {
+   "file": "shield_rune.png",
+   "height": 180
+  }
+ },
+ "weaponTiers": [
+  {
+   "id": "rusty_sword",
+   "sprite": "Hero_Weapon_Plain"
+  },
+  {
+   "id": "order_longsword",
+   "sprite": "Hero_Weapon_Plain"
+  },
+  {
+   "id": "cracked_blade",
+   "sprite": "Hero_Weapon_Dark"
+  },
+  {
+   "id": "ashbrand",
+   "sprite": "Hero_Weapon_Rune"
+  }
+ ],
+ "armors": [
+  {
+   "id": "novice",
+   "shield": "Hero_Shield_Wood",
+   "reference": "hero_armor0.png"
+  },
+  {
+   "id": "order_guard",
+   "shield": "Hero_Shield_Cross",
+   "reference": "hero_armor1.png"
+  },
+  {
+   "id": "order_knight",
+   "shield": "Hero_Shield_Spiked",
+   "reference": "hero_armor2.png"
+  },
+  {
+   "id": "ash_paladin",
+   "shield": "Hero_Shield_Rune",
+   "reference": "hero_armor3.png"
+  }
+ ]
+}
