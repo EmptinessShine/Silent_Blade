@@ -6,7 +6,7 @@ namespace SilentBlade.Enemies
     [CreateAssetMenu(menuName = "Silent Blade/Enemy Visual Profile")]
     public sealed class EnemyVisualProfile : ScriptableObject
     {
-        public enum AnimationStyle { Default = 0, DualDaggers = 1, HeavyAxe = 2, SwordShield = 3, MagicStaff = 4, Greatsword = 5, Inquisitor = 6 }
+        public enum AnimationStyle { Default = 0, DualDaggers = 1, HeavyAxe = 2, SwordShield = 3, MagicStaff = 4, Greatsword = 5, Inquisitor = 6, CursedKing = 7 }
 
         [Serializable]
         public struct Part

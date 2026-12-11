@@ -8,7 +8,7 @@ namespace SilentBlade.Enemies
     [RequireComponent(typeof(EnemyCombatant), typeof(EnemyMotor2D))]
     public sealed class EnemyAttackRunner : MonoBehaviour
     {
-        public enum AttackStage { None, Windup, Active, Recovery }
+        public enum AttackStage { None, Windup, Active, Recovery, Prepare, Reposition }
 
         private EnemyCombatant _combatant;
         private EnemyMotor2D _motor;
@@ -20,6 +20,14 @@ namespace SilentBlade.Enemies
         private float _committedRange, _committedCooldown;
         private int _committedDamage;
         private int _castFacing;
+        private RepositionSettings _repositionSettings;
+        private EnemyReposition _reposition;
+        public int RepositionCount { get; private set; }
+        public int LandingCount { get; private set; }
+        public RepositionResult LastRepositionResult { get; private set; }
+        public bool IsRepositionAttack => IsSpecial && _repositionSettings.enabled;
+        public float RepositionOrigin => _reposition?.Origin ?? 0f;
+        public float RepositionDestination => _reposition?.Destination ?? 0f;
         private List<EnemyProjectile> _shots;
         public int ActiveProjectileCount => _shots?.Count ?? 0;
         public int ReleasedProjectileCount { get; private set; }
@@ -84,11 +92,12 @@ namespace SilentBlade.Enemies
         private bool TryStartSequence(EnemyAttackDefinition attack, IReadOnlyList<EnemyAttackDefinition> followUps,
             bool special, float specialCooldown)
         {
-            if (!(special ? IsSpecialReady : IsReady) || !_combatant.IsAlive || attack == null || !attack.IsValid)
+            if (!(special ? IsSpecialReady : IsReady) || !_combatant.IsAlive || attack == null || !attack.IsValid ||
+                (!special && attack.Reposition.enabled))
                 return false;
             int count = followUps?.Count ?? 0;
             for (int i = 0; i < count; i++)
-                if (followUps[i] == null || !followUps[i].IsValid) return false;
+                if (followUps[i] == null || !followUps[i].IsValid || followUps[i].Reposition.enabled) return false;
 
             var data = _combatant.OpponentData;
             var profile = _controller != null ? _controller.Behavior : null;
@@ -97,6 +106,7 @@ namespace SilentBlade.Enemies
             _committedCooldown = special ? specialCooldown :
                 (profile ? profile.AttackCooldown(data) : Mathf.Max(0f, data.attackCooldown));
             _committedDamage = data.baseDamage;
+            _repositionSettings = attack.Reposition;
             _followUps = followUps;
             AttackCount = 1 + count;
             BeginElement(attack);
@@ -109,7 +119,14 @@ namespace SilentBlade.Enemies
             CurrentAttackDefinition = attack;
             _castFacing = _motor.FacingDirection;
             _contactResolved = false;
-            BeginStage(AttackStage.Windup, attack.WindupSeconds);
+            if (IsRepositionAttack)
+            {
+                _reposition ??= new EnemyReposition(_motor);
+                RepositionCount++;
+                LastRepositionResult = RepositionResult.Validating;
+                BeginStage(AttackStage.Prepare, _repositionSettings.preparationSeconds);
+            }
+            else BeginStage(AttackStage.Windup, attack.WindupSeconds);
         }
 
         private void BeginStage(AttackStage stage, float duration)
@@ -131,9 +148,11 @@ namespace SilentBlade.Enemies
 
             while (Stage != AttackStage.None)
             {
-                if (!CanContinue(target) || !CurrentAttackDefinition.IsValid)
+                if (!CanContinue(target) || !CurrentAttackDefinition.IsValid ||
+                    (IsRepositionAttack && (!(target is Behaviour actor) || !actor.isActiveAndEnabled)))
                 {
-                    Cancel();
+                    if (IsRepositionAttack) CancelReposition(RepositionResult.TargetInvalid, seconds);
+                    else Cancel();
                     return;
                 }
                 _sequenceTarget = target;
@@ -158,6 +177,25 @@ namespace SilentBlade.Enemies
                 seconds -= _stageRemaining;
                 switch (Stage)
                 {
+                    case AttackStage.Prepare:
+                        LastRepositionResult = _reposition.Plan(target, _repositionSettings.separation);
+                        if (LastRepositionResult != RepositionResult.Planned)
+                        {
+                            CancelReposition(LastRepositionResult, seconds);
+                            return;
+                        }
+                        BeginStage(AttackStage.Reposition, _repositionSettings.transitSeconds);
+                        break;
+                    case AttackStage.Reposition:
+                        LastRepositionResult = _reposition.Land(target);
+                        if (LastRepositionResult != RepositionResult.Landed)
+                        {
+                            CancelReposition(LastRepositionResult, seconds);
+                            return;
+                        }
+                        LandingCount++;
+                        BeginStage(AttackStage.Windup, CurrentAttackDefinition.WindupSeconds);
+                        break;
                     case AttackStage.Windup:
                         BeginStage(AttackStage.Active, CurrentAttackDefinition.ActiveSeconds);
                         break;
@@ -189,9 +227,17 @@ namespace SilentBlade.Enemies
             else CooldownRemaining = Mathf.Max(0f, CooldownRemaining - seconds);
         }
 
+        private void CancelReposition(RepositionResult reason, float elapsedAfterCancellation)
+        {
+            LastRepositionResult = reason;
+            SpecialCooldownRemaining = Mathf.Max(0f, _committedCooldown - elapsedAfterCancellation);
+            ClearSequence();
+        }
+
         public void Cancel()
         {
-            ClearSequence();
+            if (IsRepositionAttack) CancelReposition(RepositionResult.Interrupted, 0f);
+            else ClearSequence();
             ClearProjectiles();
         }
 
@@ -199,6 +245,7 @@ namespace SilentBlade.Enemies
         {
             Stage = AttackStage.None;
             IsSpecial = false;
+            _repositionSettings = default;
             _followUps = null;
             _sequenceTarget = null;
             CurrentAttackDefinition = null;
@@ -215,6 +262,8 @@ namespace SilentBlade.Enemies
             SuccessfulHitCount = 0;
             ReleasedProjectileCount = 0;
             CompletedSequenceCount = 0;
+            RepositionCount = LandingCount = 0;
+            LastRepositionResult = RepositionResult.None;
         }
 
         private void TryHit(ICombatTarget target)

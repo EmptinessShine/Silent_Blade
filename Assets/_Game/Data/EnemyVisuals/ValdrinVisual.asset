@@ -1,0 +1,69 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c0fd0a8a79c4bd788addd92716e4bb3, type: 3}
+  m_Name: ValdrinVisual
+  m_EditorClassIdentifier: Assembly-CSharp::SilentBlade.Enemies.EnemyVisualProfile
+  visualId: valdrin
+  sortingLayerId: 0
+  groupOrder: 14
+  body:
+    sprite: {fileID: 21300000, guid: 8c89d4b4011848f0a900071508285d2d, type: 3}
+    offset: {x: 0, y: 1.05}
+    restAngle: 0
+    order: 3
+  head:
+    sprite: {fileID: 21300000, guid: 5762152c15ee44159ab69a81af4572ce, type: 3}
+    offset: {x: 0.014, y: 0.55}
+    restAngle: 0
+    order: 4
+  armFront:
+    sprite: {fileID: 21300000, guid: 9ffbfdacf13a4cbb992e0bd9d99adabf, type: 3}
+    offset: {x: -0.177, y: 0.45}
+    restAngle: 47
+    order: 7
+  armBack:
+    sprite: {fileID: 21300000, guid: 3e8c60e5b13e4a39a787d21ed87eed52, type: 3}
+    offset: {x: 0.163, y: 0.426}
+    restAngle: 80
+    order: 0
+  shinFront:
+    sprite: {fileID: 21300000, guid: fe9d9d38c7a946469cc916b26bb7c669, type: 3}
+    offset: {x: 0.177, y: -0.516}
+    restAngle: 2
+    order: 2
+  shinBack:
+    sprite: {fileID: 21300000, guid: ff3c9b79757a427a8b5fb57e3e16ac3f, type: 3}
+    offset: {x: -0.20, y: -0.54}
+    restAngle: -2
+    order: 1
+  primaryEquipment:
+    sprite: {fileID: 21300000, guid: 19e540ec05154c1cae5a4308c59db80a, type: 3}
+    offset: {x: 0, y: 0}
+    restAngle: -99
+    order: 6
+  handFront: {x: 0.097, y: -0.650}
+  handBack: {x: 0.096, y: -0.606}
+  animationStyle: 7
+  poseSmoothing: 11
+  walkCycleSpeed: 8.5
+  breathingAmplitude: 0.01
+  flashSeconds: 0.18
+  damageTint: {r: 1, g: 0.45, b: 0.36, a: 1}
+  twoHanded: 1
+  gripSpacing: 0.22
+  strideDegrees: 17
+  thrustReach: 0.12
+  fallSeconds: 0.62
+  fallenHeight: 0.36
+  groundSnapLimit: 0.12
+  frontSole: {x: -0.083, y: 0.219, z: -0.515}
+  backSole: {x: -0.075, y: 0.195, z: -0.493}

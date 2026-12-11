@@ -1,0 +1,8 @@
+name,left,top,width,height,outWidth,outHeight,clearRect,alphaFloor
+Body,0,44,425,978,224,439,,32
+Head,471,0,322,466,145,202,,32
+ArmFront,839,147,226,721,109,254,,32
+ArmBack,1088,138,205,730,102,242,,32
+ShinFront,637,480,244,473,112,184,0 133 12 51;99 0 13 115,32
+ShinBack,445,480,215,485,101,190,95 14 6 90,32
+CursedSword,1292,0,240,1006,157,641,,32

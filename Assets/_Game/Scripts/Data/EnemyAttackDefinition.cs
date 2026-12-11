@@ -23,6 +23,19 @@ namespace SilentBlade.Data
     }
 
     [Serializable]
+    public struct RepositionSettings
+    {
+        public bool enabled;
+        [Min(.01f)] public float preparationSeconds;
+        [Min(.01f)] public float transitSeconds;
+        [Min(.01f)] public float separation;
+
+        internal bool Valid => float.IsFinite(preparationSeconds) && preparationSeconds > 0f
+            && float.IsFinite(transitSeconds) && transitSeconds > 0f
+            && float.IsFinite(separation) && separation > 0f;
+    }
+
+    [Serializable]
     public sealed class EnemyAttackDefinition
     {
         [SerializeField, Min(0.01f)] private float windupSeconds = 0.4f;
@@ -31,7 +44,9 @@ namespace SilentBlade.Data
 
         [SerializeField] private AttackDelivery delivery;
         [SerializeField] private ProjectileSettings projectile;
+        [SerializeField] private RepositionSettings reposition;
         public AttackDelivery Delivery => delivery;
+        public RepositionSettings Reposition => reposition;
         public ProjectileSettings Projectile => projectile;
 
         public float WindupSeconds => Mathf.Max(0.01f, windupSeconds);
@@ -42,6 +57,7 @@ namespace SilentBlade.Data
         internal bool IsValid => float.IsFinite(windupSeconds) && windupSeconds > 0f &&
             float.IsFinite(activeSeconds) && activeSeconds > 0f &&
             float.IsFinite(recoverySeconds) && recoverySeconds > 0f &&
+            (!reposition.enabled || (delivery == AttackDelivery.Melee && reposition.Valid)) &&
             (delivery == AttackDelivery.Melee || (delivery == AttackDelivery.Projectile && projectile != null && projectile.Valid));
     }
 }

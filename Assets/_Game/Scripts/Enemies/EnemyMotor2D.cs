@@ -76,6 +76,17 @@ namespace SilentBlade.Enemies
             _body.MovePosition(_body.position);
         }
 
+        internal Bounds ColliderBounds => _collider.bounds;
+        internal bool OwnsCollider(Collider2D other) => other.attachedRigidbody == _body;
+
+        // Called only after the special has reserved time and freshly checked the landing.
+        internal void CommitReposition(float x, float targetX)
+        {
+            _body.position = new Vector2(x, _body.position.y);
+            Stop();
+            FaceTowards(targetX);
+        }
+
         public void ResetPose()
         {
             _body.position = new Vector2(ClampX(SpawnPosition.x), SpawnPosition.y);

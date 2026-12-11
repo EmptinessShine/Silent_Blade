@@ -38,6 +38,7 @@ namespace SilentBlade.Enemies
         private EnemyAppearance _appearance;
         private BossPhaseController _boss;
         private BossPhase _observedPhase;
+        private EnemyShadowTrail _shadowTrail;
         private float _phaseFlash;
         private EnemyController _controller;
         private EnemyCombatant _combatant;
@@ -84,6 +85,7 @@ namespace SilentBlade.Enemies
         private void OnDisable()
         {
             if (_combatant != null) _combatant.HealthChanged -= OnHealthChanged;
+            _shadowTrail?.Hide();
             if (_combatant == null || _combatant.IsAlive) ResetVisual();
         }
 
@@ -101,6 +103,7 @@ namespace SilentBlade.Enemies
 
         public void ResetVisual()
         {
+            _shadowTrail?.Hide();
             Current = _basePose = _entry = _fallFrom = default;
             _breath = _stride = _motion = _hurt = _fall = 0f;
             _dying = _sampled = IsCounterattack = false;
@@ -125,6 +128,9 @@ namespace SilentBlade.Enemies
 
         private static bool Inquisitor(EnemyVisualProfile p) =>
             p.animationStyle == EnemyVisualProfile.AnimationStyle.Inquisitor;
+
+        private static bool CursedKing(EnemyVisualProfile p) =>
+            p.animationStyle == EnemyVisualProfile.AnimationStyle.CursedKing;
 
         private static bool Sword(EnemyVisualProfile p) =>
             p.animationStyle == EnemyVisualProfile.AnimationStyle.Greatsword;
@@ -175,7 +181,11 @@ namespace SilentBlade.Enemies
 
         public void Step(float dt)
         {
-            if (!isActiveAndEnabled || _appearance == null || !_appearance.IsBuilt) return;
+            if (!isActiveAndEnabled || _appearance == null || !_appearance.IsBuilt)
+            {
+                _shadowTrail?.Hide();
+                return;
+            }
             var profile = _appearance.Profile;
             dt = Mathf.Max(0f, dt);
             ObserveStage();
@@ -206,6 +216,7 @@ namespace SilentBlade.Enemies
                 }
                 var fall = Magic(profile) ? MagicStaffPoses.Fall(profile, _fallFrom, _fall)
                     : Shield(profile) ? SwordShieldPoses.Fall(profile, _fallFrom, _fall)
+                    : CursedKing(profile) ? GreatswordPoses.Fall(profile, _fallFrom, _fall)
                     : Inquisitor(profile) ? InquisitorPoses.Fall(profile, _fallFrom, _fall)
                     : Sword(profile) ? GreatswordPoses.Fall(profile, _fallFrom, _fall)
                     : Heavy(profile) ? HeavyAxePoses.Fall(profile, _fallFrom, _fall)
@@ -216,7 +227,7 @@ namespace SilentBlade.Enemies
             }
 
             _breath = Mathf.Repeat(_breath + dt * 2.8f, 2f * Mathf.PI);
-            if (Inquisitor(profile) && _boss && _boss.Phase != _observedPhase)
+            if ((Inquisitor(profile) || CursedKing(profile)) && _boss && _boss.Phase != _observedPhase)
             {
                 _observedPhase = _boss.Phase;
                 _phaseFlash = _observedPhase == BossPhase.Two ? .35f : 0f;
@@ -251,6 +262,8 @@ namespace SilentBlade.Enemies
         {
             if (Magic(profile)) return MagicStaffPoses.Stance(profile, State, _breath, _stride, _motion);
             if (Shield(profile)) return SwordShieldPoses.Stance(profile, State, _breath, _stride, _motion);
+            if (CursedKing(profile)) return CursedKingPoses.Stance(profile, State, _breath, _stride, _motion,
+                _observedPhase == BossPhase.Two);
             if (Inquisitor(profile)) return InquisitorPoses.Stance(profile, State, _breath, _stride, _motion,
                 _observedPhase == BossPhase.Two);
             if (Sword(profile)) return GreatswordPoses.Stance(profile, State, _breath, _stride, _motion);
@@ -279,6 +292,7 @@ namespace SilentBlade.Enemies
         {
             if (Magic(profile)) return MagicStaffPoses.Cast(_attacks, _entry, stance, profile.thrustReach);
             if (Shield(profile)) return SwordShieldPoses.Attack(_attacks, _entry, stance, IsCounterattack, profile.thrustReach);
+            if (CursedKing(profile)) return CursedKingPoses.Attack(_attacks, _entry, stance, profile.thrustReach, IsCounterattack);
             if (Inquisitor(profile)) return InquisitorPoses.Attack(_attacks, _entry, stance, profile.thrustReach,
                 IsCounterattack);
             if (Sword(profile)) return GreatswordPoses.Attack(_attacks, _entry, stance, profile.thrustReach);
@@ -354,7 +368,24 @@ namespace SilentBlade.Enemies
                 else pose.RootOffset.y += Mathf.Max(0f, -contact - p.fallenHeight * (-pose.RootAngle / 90f));
             }
             if (p.UsesSharedGrip) AlignGrip(ref pose, p);
+            bool cursed = CursedKing(p);
+            bool transit = cursed && !_dying && _stage == Stage.Reposition;
+            float displacement = 0f;
+            if (transit)
+            {
+                float progress = Mathf.SmoothStep(0, 1, _attacks.StageProgress);
+                displacement = Mathf.Lerp(_attacks.RepositionOrigin, _attacks.RepositionDestination, progress)
+                    - _motor.Position.x;
+                pose.RootOffset.x += displacement * FacingDirection;
+            }
             ApplyPose(pose);
+            if (transit)
+            {
+                _shadowTrail ??= new EnemyShadowTrail();
+                _shadowTrail.Draw(_appearance, transform, displacement, _attacks.StageProgress);
+            }
+            else _shadowTrail?.Hide();
+
             Color tint = Color.white;
             if (Inquisitor(p) && !_dying && _observedPhase == BossPhase.Two)
             {
@@ -363,7 +394,16 @@ namespace SilentBlade.Enemies
                 float flare = Mathf.Max(_phaseFlash / .35f, windingFlame ? _attacks.StageProgress : 0f);
                 tint = Color.Lerp(new Color(1f, .82f, .80f), new Color(1f, .46f, .44f), flare);
             }
-            _appearance.SetTint(Color.Lerp(tint, p.damageTint, flash));
+            if (cursed && !_dying && _observedPhase == BossPhase.Two)
+            {
+                float cue = _stage == Stage.Prepare ? _attacks.StageProgress : 0f;
+                tint = Color.Lerp(new Color(.82f, .72f, 1f), new Color(.74f, .38f, 1f),
+                    Mathf.Max(cue, _phaseFlash / .35f));
+                if (transit) tint.a = .42f;
+            }
+            Color color = Color.Lerp(tint, p.damageTint, flash);
+            if (transit) color.a = tint.a;
+            _appearance.SetTint(color);
         }
 
         // Intersect the shaft line with the arc reachable by the rear hand in body space.
