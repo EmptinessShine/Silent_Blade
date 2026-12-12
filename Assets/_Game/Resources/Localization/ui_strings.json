@@ -1,5 +1,6 @@
 {
   "entries": [
+    { "key": "ui.ad.unavailable", "kz": "Жарнама қолжетімсіз", "ru": "Реклама недоступна", "en": "Ad unavailable" },
     { "key": "ui.currency.gold", "kz": "Алтын", "ru": "Золото", "en": "Gold" },
     { "key": "ui.currency.shards", "kz": "Күл сынығы", "ru": "Осколки", "en": "Ash Shards" },
     { "key": "ui.common.sound_on", "kz": "Дыбыс", "ru": "Звук", "en": "Sound" },

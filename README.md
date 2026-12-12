@@ -18,7 +18,13 @@
 - `CombatEvents` (`Assets/_Game/Scripts/Core/CombatEvents.cs`): static C# event bus separating gameplay (`Player` / `Enemy AI`) from `CombatHUDController` and `AudioManager`.
 - `OpponentData` & `UpgradeConfig` (`ScriptableObject` in `Assets/_Game/Data/`): all opponent stats, AI FSM parameters, and Forge upgrade curves are data-driven.
 - `SaveManager`: local JSON persistence in `Application.persistentDataPath` with `.bak` backup and corruption fallback.
-- `AdMobTestRewardedService`: uses official Google AdMob Android Rewarded Test Unit ID (`ca-app-pub-3940256099942544/5224354917`), granting bonuses strictly inside the reward callback.
+- `AdMobTestRewardedService` uses Google Mobile Ads for Unity 11.7.0. Only the SDK reward callback grants a bonus. The service preloads the next ad after dismissal and retries failed loads with a delay of 2–60 seconds, including when gameplay is paused.
+
+## Android rewarded ads (test only)
+- Open the project with an internet connection so Unity can restore the plugin from OpenUPM and its dependency manager from the Unity registry. Allow Android dependency resolution before building.
+- The Google [sample app ID](https://developers.google.com/admob/android/quick-start) is `ca-app-pub-3940256099942544~3347511713`. The [Android test rewarded unit](https://developers.google.com/admob/unity/rewarded) is `ca-app-pub-3940256099942544/5224354917`. Keep both demo IDs for the exam.
+- Start from `Scene_MainMenu` so the persistent service initializes. The Editor uses Google's preview. On Android, verify the test ad indicator. Check +5 shards in the Forge, one extra gold payout after victory, and one 40% HP revive after defeat. Closing before earning the reward should grant nothing.
+- With no ad loaded, the three offers are disabled. Disconnect before launch and reconnect to check recovery. Test the next offer after dismissal to verify reloading.
 - `LocalizationManager` (`Assets/_Game/Resources/Localization/ui_strings.json`): live `ҚАЗ / РУС / ENG` switching inside `Modal_Settings` with `NotoSans` (Latin + Cyrillic + Kazakh) and `Cinzel-Bold` display title typography.
 - `AudioManager`: event-driven menu/duel music and combat/UI SFX using curated `CC0 1.0` OpenGameArt clips.
 - `MenuEmberField`, `UIButtonJuice`, `FpsCounterOverlay`: animated fire/ash menu ambience, tactile button feedback, and a Settings-toggled FPS counter persisted via `SaveManager`.
