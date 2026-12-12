@@ -24,6 +24,7 @@ namespace SilentBlade.Player
         public int MaxHealth { get; private set; }
         public int CurrentHealth { get; private set; }
         public bool IsAlive => CurrentHealth > 0;
+        internal bool RoundCombatActive { get; set; } = true;
         public Vector2 Position => _motor != null ? _motor.Position : (Vector2)transform.position;
         public int FacingDirection => _motor != null ? _motor.FacingDirection : 1;
 
@@ -56,7 +57,7 @@ namespace SilentBlade.Player
         public HitResult ReceiveHit(HitInfo hit)
         {
             Initialize();
-            if (!IsAlive || hit.Damage <= 0) return default;
+            if (!RoundCombatActive || !IsAlive || hit.Damage <= 0) return default;
 
             float reduction = 0f;
             bool blocked = _controller != null && _controller.TryBlockHit(hit.Source, out reduction);

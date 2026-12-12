@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1b4bee6c87b4c36a7b317f13033eba9, type: 3}
+  m_Name: ValdrinBehavior
+  m_EditorClassIdentifier: Assembly-CSharp::SilentBlade.Data.EnemyBehaviorProfile
+  detectionRange: 4.2
+  targetLossRange: 5.2
+  patrolSpeedMultiplier: 0.4
+  chaseSpeedMultiplier: 1.25
+  attackRangeMultiplier: 1.03125
+  attackCooldownMultiplier: 0.964285714
+  basicAttack:
+    windupSeconds: 0.3
+    activeSeconds: 0.1
+    recoverySeconds: 0.12
+  followUpAttacks:
+  - windupSeconds: 0.22
+    activeSeconds: 0.10
+    recoverySeconds: 0.32
+  blockReactionRange: 1.9
+  blockDuration: 0.4
+  blockDamageReduction: 0.6
+  blockCooldown: 1.5
+  counterattackChance: 0.55
+  retreatAfterCombo: 0
+  retreatTriggerDistance: 0.65
+  retreatDuration: 0.3
+  retreatSpeedMultiplier: 0.8
+  retreatCooldown: 2.5

@@ -21,6 +21,11 @@ namespace SilentBlade.Enemies
 
         public event Action<int, int> HealthChanged;
         public event Action Died;
+        public bool CombatActive { get; private set; } = true;
+        internal void SetCombatActive(bool active) => CombatActive = active;
+
+        public event Action HealthReset;
+        public event Action<HitResult> VisualHitReceived;
 
         private void Awake()
         {
@@ -31,7 +36,7 @@ namespace SilentBlade.Enemies
 
         public HitResult ReceiveHit(HitInfo hit)
         {
-            if (!IsAlive || hit.Damage <= 0)
+            if (!CombatActive || !IsAlive || hit.Damage <= 0)
             {
                 return default;
             }
@@ -51,7 +56,9 @@ namespace SilentBlade.Enemies
                 Died?.Invoke();
             }
 
-            return new HitResult(damageApplied, killed, blocked);
+            var result = new HitResult(damageApplied, killed, blocked);
+            if (result.WasApplied || result.WasBlocked) VisualHitReceived?.Invoke(result);
+            return result;
         }
 
         public void ResetHealth()
@@ -61,12 +68,14 @@ namespace SilentBlade.Enemies
                 MaxHealth = 0;
                 CurrentHealth = 0;
                 Debug.LogError("EnemyCombatant requires OpponentData with positive maxHp.", this);
+                HealthReset?.Invoke();
                 HealthChanged?.Invoke(CurrentHealth, MaxHealth);
                 return;
             }
 
             MaxHealth = opponentData.maxHp;
             CurrentHealth = MaxHealth;
+            HealthReset?.Invoke();
             HealthChanged?.Invoke(CurrentHealth, MaxHealth);
         }
     }

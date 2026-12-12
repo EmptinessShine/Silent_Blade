@@ -1,3 +1,7 @@
+using System;
+using System.Collections.Generic;
+using SilentBlade.Data;
+using SilentBlade.Enemies;
 using UnityEngine;
 
 namespace SilentBlade.Player
@@ -13,7 +17,75 @@ namespace SilentBlade.Player
 
         [Header("Fighters")]
         public GameObject playerPrefab;
-        public GameObject enemyPrefab;
+        [Serializable]
+        public struct EnemyEntry
+        {
+            public OpponentData opponent;
+            public GameObject prefab;
+        }
+
+        [SerializeField] private OpponentData editorDefaultOpponent;
+        [SerializeField] private EnemyEntry[] enemyCatalog = Array.Empty<EnemyEntry>();
+
+        public OpponentData EditorDefaultOpponent => editorDefaultOpponent;
+
+        public bool TryResolveEnemy(OpponentData selected, out GameObject prefab, out string error)
+        {
+            prefab = null;
+            if (!selected)
+            {
+                error = "No opponent selected.";
+                return false;
+            }
+
+            var ids = new HashSet<int>();
+            GameObject match = null;
+            foreach (var entry in enemyCatalog ?? Array.Empty<EnemyEntry>())
+            {
+                if (!entry.opponent || !entry.prefab || entry.opponent.id < 0 || entry.opponent.maxHp <= 0)
+                {
+                    error = "Enemy catalog contains missing references or invalid opponent data.";
+                    return false;
+                }
+                if (!ids.Add(entry.opponent.id))
+                {
+                    error = $"Duplicate enemy catalog ID {entry.opponent.id}.";
+                    return false;
+                }
+                if (!IsValidEnemy(entry))
+                {
+                    error = $"Enemy catalog ID {entry.opponent.id} has mismatched data or invalid components.";
+                    return false;
+                }
+                if (entry.opponent == selected) match = entry.prefab;
+            }
+
+            if (!match)
+            {
+                error = $"Opponent ID {selected.id} has no matching catalog asset.";
+                return false;
+            }
+            prefab = match;
+            error = null;
+            return true;
+        }
+
+        private static bool IsValidEnemy(EnemyEntry entry)
+        {
+            var prefab = entry.prefab;
+            if (!prefab.TryGetComponent(out EnemyCombatant combatant) || combatant.OpponentData != entry.opponent ||
+                !prefab.TryGetComponent(out EnemyController ai) || !ai.Behavior ||
+                ai.Behavior.BasicAttack == null || !ai.Behavior.BasicAttack.IsValid ||
+                !prefab.TryGetComponent(out EnemyAppearance appearance) || !appearance.Profile ||
+                !appearance.Profile.IsValid() || !prefab.transform.Find("Visual") ||
+                !prefab.GetComponent<EnemyMotor2D>() || !prefab.GetComponent<EnemyAttackRunner>() ||
+                !prefab.GetComponent<EnemyAnimator>() || !prefab.GetComponent<EnemyVfxController>() ||
+                !prefab.GetComponent<Rigidbody2D>() || !prefab.GetComponent<BoxCollider2D>()) return false;
+
+            var boss = prefab.GetComponent<BossPhaseController>();
+            return entry.opponent.isBoss ? boss && boss.Profile && boss.Profile.IsValid : !boss;
+        }
+
         public float playerSpawnX = -2.5f;
         public float enemySpawnX = 2.5f;
         public float groundY = -1.2f;

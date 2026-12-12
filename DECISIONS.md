@@ -91,3 +91,165 @@
   - I manually ran the tactical checks in Unity. All 17 passed with zero Console errors or warnings.
   - In a separate batch run, Codex ran all 34 automated checks successfully. Foundation passed 7/7, Behavior passed 10/10, and Tactical passed 17/17. The automated checks covered death during an active block, counterattack damage during `Active`, and prevention of repeated retreat during cooldown.
   - Integration with the main Player system is planned for a later stage. Final enemy sprites and animations are also pending.
+
+### 4. Player and Enemy AI Integration Testing (Stage 3.5)
+- **My decision & step:** I tested Possessed Guard against Yelnur's real Player in `Scene_PlayerTest`. I checked damage in both directions, blocking, retreat, and death. I used `Reset Scenario` and saw both fighters return to 100 HP. The counters and Blight returned to zero.
+- **How I directed AI / problems encountered:** I asked Codex to run the automated checks in separate copies of the project. I could not confirm counterattacks by watching the test panel, so I asked Codex to test them with fixed chance rolls. The tests found six issues that are still open.
+  - The fighters can pass through each other.
+  - Knockback can still move the enemy after death.
+  - Reset does not stop an active knockback.
+  - `Scene_Duel` still spawns Possessed Guard when I select Valdrin.
+  - The enemy can deal damage after the round ends.
+  - The HUD demo timer keeps running alongside the real round timer.
+- **What I changed & verified:** The automated checks confirmed that the Guard blocked a heavy attack and dealt damage only once during the `Active` phase of its counterattack. All 34 Enemy AI checks passed. All 24 Player, Duel Bootstrap, and Hero Visual checks passed. Of the 32 additional integration checks, 23 passed. In total, 81 of 90 checks passed. I completed Stage 3.5 testing. Production integration still needs more work.
+
+### 5. Enemy Visual System and Procedural Animations (Stage 4)
+- **My decision & step:** I used the Hero visual system as a reference. I chose three reusable parts for enemies. `EnemyVisualProfile` stores the sprites and joint settings. `EnemyAppearance` builds the rig at runtime and keeps the placeholder visible if the rig cannot be built. `EnemyAnimator` controls the poses. I used seven original sprites for Possessed Guard.
+- **How I directed AI / problems encountered:** I asked Codex to study the Hero rig and match the animations to the existing FSM and attack phases without changing gameplay logic.
+  - The mirrored grip test used `Transform.right`, which ignored the flipped scale. Codex changed the test to use `TransformVector`.
+  - The Guard's foot went through the ground during a spear thrust. Codex added control points on the soles and adjusted the visual height and final death pose.
+  - In V45-01, the dead Guard fell again when `EnemyAnimator` was turned off and back on. Codex fixed the component so a dead Guard stays down. A reset restores the living pose, and the next death plays normally. Codex added six permanent regression checks.
+- **What I changed & verified:** I checked the procedural animations in `Scene_PlayerTest` and `Scene_EnemyAITest`. They cover idle, patrol, chase, attack (`Windup`, `Active`, `Recovery`), block, retreat, counterattack, hurt, death, and reset. The automated checks also confirmed that both hands stayed on the spear and the Guard lined up with the ground.
+  - Enemy checks passed 77/77 in total. Foundation passed 7/7, Behavior 10/10, Tactical 17/17, Visual 12/12, and Animation 31/31.
+  - Player-related checks passed 24/24. The permanent checks passed 101/101. The additional Stage 4.5 audit passed 8/8, bringing the final result to 109/109. C# compiled with zero errors and warnings.
+  - The six Stage 3.5 integration issues remain open. Stage 4.5.1 did not include a rerun of those checks. Android performance is still unverified. The visual system is reusable, but I have not yet confirmed that it works for all seven remaining enemies.
+
+### 6. Shadow Stalker and Reusable Combo System (Stage 5.1)
+- **My decision & step:** I reused the Enemy AI system and extended `EnemyAttackRunner` to support several hits in one attack. Possessed Guard kept its single spear attack. I used Shadow Stalker's existing stats of 115 HP and 12 base damage. Its two hits deal 24 damage if neither is blocked. It retreats after the final `Recovery`. Counterattacks still use one hit.
+  - I created eight original modular sprites, including two daggers that move independently. I added a separate animation style with `DualDaggerPoses` and matched each hit to the actual `Windup`, `Active`, and `Recovery` phases.
+- **How I directed AI / problems encountered:** I noticed that the Player lost HP while blocking. I asked Codex to check both hits with the real Player. The final audit confirmed that this is intended. The Player blocks 70% of incoming damage, so each hit deals 4 HP after rounding. Blocking both hits leaves 92 HP out of 100.
+  - I also asked Codex to check when Shadow Stalker can block. Some Hero attacks reach beyond its block range. I see this as a balance question, not a confirmed bug.
+- **What I changed & verified:** I tested Shadow Stalker against the real Player in `Scene_ShadowStalkerTest`. I manually ran the Enemy Combo, Shadow Stalker Behavior, Visual, and Animation checks in Unity. The audit also confirmed that Possessed Guard still works as before.
+  - Enemy checks passed 249/249 in total. Foundation passed 7/7, Behavior 10/10, Tactical 17/17, Visual 12/12, Animation 31/31, and Combo 32/32. Shadow Stalker passed 54/54, Shadow Stalker Visual 35/35, and Shadow Stalker Animation 51/51.
+  - Player-related checks passed 24/24, bringing permanent checks to 273/273. The additional Stage 4.5 audit passed 8/8, bringing the main regression result to 281/281. The separate Stage 5.1.6 integration audit passed 16/16. There were no new confirmed regressions. C# compiled with zero errors and warnings.
+  - The Stage 3.5 integration audit again passed 23/32. All six known issues remain open. Shadow Stalker works in its test scene, but selecting it in the production duel still spawns Possessed Guard. I have not verified Android performance. The dark clothing may need more contrast, and the block range may need adjustment.
+
+### 7. Plague Executioner and Heavy Axe Combat (Stage 5.2)
+- **My decision & step:** I reused the enemy AI and `EnemyAttackRunner` for a slow fighter with 140 HP. I kept `Opponent_03` unchanged. The axe has one hit for 15 damage, a 0.70 s windup, a 0.18 s active phase and a 0.65 s recovery. I added a cooldown multiplier to get 1.8 s after recovery. It stays at 1 for the other enemies.
+  - I used seven original sprites and the shared two-hand rig. I added `HeavyAxePoses` for heavy steps, an overhead swing, block, retreat and death. The poses follow movement and attack progress. The animator does not deal damage.
+- **How I directed AI / problems encountered:** I asked Codex to check the art and test the real Player in a separate project copy. One boot had a small part of the other sprite, so Codex adjusted the crop. The Hero hid most of the axe blade during the hit. Codex changed the drawing order for this enemy and checked the new frames.
+- **What I changed & verified:** I added automated checks for behavior (25/25), visuals (7/7) and animation (16/16). The Player had 85 HP after a hit, 95 after a block and 100 after moving away. Possessed Guard and Shadow Stalker passed their checks.
+  - Codex ran all 321 permanent checks and both extra audits (8/8 and 16/16). All passed. C# compiled with zero errors and warnings. Unity Search reported an indexing error, but the tests finished with exit code 0.
+  - I still need to test the scene by hand and check Android performance. The six Stage 3.5 issues remain open, including opponent selection in the production duel.
+
+### 8. Bone Shieldbearer and Defensive Combat (Stage 5.3)
+- **My decision & step:** I reused the enemy AI and kept the 165 HP, 16 damage and 45% block chance from `Opponent_05`. The enemy checks the block chance once per valid attack. A front block reduces damage by 80%. A hit from behind bypasses the shield. After a successful block, the enemy has a 70% chance to try one counterattack.
+  - I used eight original sprites and attached the sword and shield to separate hands. I added `SwordShieldPoses` for movement, defense, attacks and death. The poses follow the real attack phases and do not deal damage.
+- **How I directed AI / problems encountered:** I asked Codex to check why the enemy could only react within sword range. I added an optional block reaction range of 1.8 units. The sword and counterattack still reach only 1.45 units. The other enemies keep their own attack range for blocking.
+  - Unity Search reported an indexing error again. Codex checked the logs and confirmed that the test runs finished with exit code 0.
+- **What I changed & verified:** I added automated checks for behavior (40/40), visuals (8/8) and animation (20/20). In tests with the real Player, a sword hit left 84 HP or 95 HP with a block. A blocked Light Attack left the enemy with 162 HP. A rear hit left 150 HP.
+  - Codex ran 389/389 permanent checks, including all three previous enemies. The extra audits passed 8/8 and 16/16, for 413/413 in total. C# compiled with zero errors and warnings.
+  - I still need to test the scene by hand. Android performance is unverified. The six Stage 3.5 issues remain open, including opponent selection in the production duel.
+
+### 9. Ash Witch and Reusable Projectile Combat (Stage 5.4)
+- **My decision & step:** I reused the enemy AI for Ash Witch. I kept 160 HP, 17 damage and a 15% block chance from `Opponent_06`. She casts within 4 units and tries to step back within 1.8 units. The retreat cooldown lets the Player catch her.
+  - I added a delivery setting to each attack. Melee is still the default. For a spell, `Active` releases one orb. Only contact with the target deals damage, even after recovery. Each caster owns its orbs. Death, reset and disable remove them. Future bosses can reuse this system.
+  - I used seven original character sprites and a violet orb. I attached the staff to one hand and used the other for casting. The poses follow the attack phases. The spell can launch without the visual rig.
+- **How I directed AI / problems encountered:** I asked Codex to check fast orbs and blocking after the caster moves. The orb checks the whole path between steps and reports the side it came from. The first kill test failed because the Player was still in `Hurt`. Codex updated the test to wait for recovery and check each Dark Strike. Player code stayed unchanged.
+- **What I changed & verified:** Codex ran the tests in a separate Unity copy. The final run passed 33/33 projectile, 22/22 behavior, 9/9 visual and 20/20 animation checks. The real Player had 83 HP after a hit, 95 after a block and 100 after moving away.
+  - All four earlier enemies passed their checks. Permanent checks passed 473/473. The extra audits passed 8/8 and 16/16, for 497/497 in total. C# compiled with zero errors and warnings.
+  - I still need to test the scene by hand. Android performance is unverified. The six Stage 3.5 issues remain open. Round cleanup still needs to be connected to the production duel.
+
+### 10. Fallen Royal Guard and Heavy Sweep Combat (Stage 5.5)
+- **My decision & step:** I reused the enemy FSM and kept 195 HP, 19 damage and a 25% block chance from `Opponent_07`. The Guard uses one greatsword sweep. It has a long windup, one hit window and a slow recovery. A counterattack is also a single sweep.
+  - I used seven original sprites for the Guard and his sword. I added a two-handed grip with a fixed place for the rear hand. I added poses for movement, the attack phases, block, hurt and death. Reset brings back the living pose. The poses do not deal damage or move the combat root.
+- **How I directed AI / problems encountered:** I asked Codex to check the existing impact code before adding any new push. `CombatFeel` pushes enemies when the Hero hits them. Hits on the Hero use a short pause and camera shake with no push. I kept that behavior and left the Player files unchanged.
+  - Codex removed a stray piece of a boot from an artwork crop and adjusted the sword and body in the final death pose. Unity Search reported its indexing error again. The tests still finished with exit code 0.
+- **What I changed & verified:** Codex tested the Guard against the real Player in a separate Unity copy. One hit left the Player at 81 HP without a block and 94 HP with a block. There was no horizontal push in either facing direction. The Player could step out of range, kill the Guard and reset the scene.
+  - The new checks passed 16/16 for behavior, 18/18 for sweep and impact, 7/7 for visuals and 18/18 for animation. All five earlier enemies passed their checks. Codex ran 532/532 permanent checks and both extra audits (8/8 and 16/16), for 556/556 checks. C# compiled with zero errors and warnings.
+  - I can reuse the shared AI, attacks and rig for future bosses. I still need to test the Guard by hand. Android performance is unverified, and the six Stage 3.5 issues remain open. Production opponent selection and custom push on the Hero still need team work.
+
+### 11. Lord Malkar and Reusable Boss Phase System (Stage 6.1)
+
+- **My decision & step:** I reused the enemy FSM for Lord Malkar. I kept 180 HP, 18 damage and a 30% block chance from `Opponent_04`. He stays in Phase 1 at 90 HP and enters Phase 2 once at 89 HP. A killing hit does not start a new phase. A reset brings back Phase 1.
+  - I kept the attack already in progress on its original timing, damage and cooldown. Phase 2 moves faster and uses a faster sword attack. It can also cast a Dark Flame Wave using the existing projectile system and a separate cooldown. A counterattack always uses the sword.
+  - I used seven original parts for the boss and one sprite for the wave. I added two-handed sword poses, a crimson Phase 2 stance and a clear casting pose. The visuals follow the attack phases.
+- **How I directed AI / problems encountered:** I asked Codex to test a real Hero stepping away from a sword swing. The first run showed that losing the target range stopped the swing too soon. Codex kept the missed swing in its normal phases and kept target-loss cleanup for the flame. Codex also lowered the final death pose after checking the preview. I kept phase events local to each boss because the duel already sends HUD events. Unity Search reported its indexing error during batch testing.
+- **What I changed & verified:** Codex ran 20 phase, 23 behavior, 25 flame, 8 visual and 24 animation checks. All 100 passed. The real Hero had 82 HP after a clean hit and 95 HP after a blocked hit. Two real Dark Strikes started Phase 2. The tests also confirmed that death and reset clear pending waves.
+  - All 632 permanent checks and both extra audits (8/8 and 16/16) passed, for 656/656 in total. C# compiled with zero errors and warnings.
+  - The phase controller and special attack setup can be reused for Valdrin. I still need to test Malkar by hand. Android performance, production boss selection and HUD phase ownership still need verification. The six Stage 3.5 issues and the incoming Hero push limitation are still open.
+
+### 12. Valdrin and Shadow Dash Combat (Stage 6.2)
+
+- **My decision & step:** I reused the boss phase controller for Valdrin. I kept 240 HP, 22 damage and a 35% defense chance from `Opponent_08`. He stays in Phase 1 at 120 HP and enters Phase 2 once at 119 HP. His sword combo can hit twice for 44 damage. The second phase has a faster combo.
+  - I used the existing block for the sword parry pose. It reduces frontal damage by 60% and can lead to one sword counter. I used the existing special attack cooldown for Shadow Dash. The boss prepares, shows a shadow movement, checks the landing again and moves behind the Hero if there is room. A separate sword windup gives the Hero time to react.
+  - I used seven original modular sprites, a two-handed grip, violet phase colors and two reusable shadow echoes. The animations follow the combat stages.
+- **How I directed AI / problems encountered:** I asked Codex to check both fighter colliders and both arena walls before moving the boss. A planned landing can become blocked if the Hero moves. The dash then ends safely and starts its cooldown. Codex removed a stray piece from the rear shin crop. The first preview was too dark during the dash, so Codex made the echoes brighter and adjusted the feet and the final death pose. Unity Search reported its indexing error during batch testing.
+- **What I changed & verified:** Codex ran 21 phase, 15 behavior, 22 combo and defense, 30 dash, 19 real Player integration, 7 visual and 27 animation checks. All 141 passed. A clean sword hit took 22 HP from the real Hero. A blocked hit took 7 HP. The Hero could block or avoid the dash follow-up. Death and reset stopped pending dashes.
+  - All 773 permanent checks and the two extra audits (8/8 and 16/16) passed, for 797/797 in total. C# compiled with zero errors and warnings.
+  - I still need to test Valdrin by hand. All eight enemies now have isolated combat tests. The basic poses and effects are ready for Stage 6.3 polish. The known production integration issues and the Hero push limitation remain open. Android performance still needs a device test.
+
+### 13. Enemy Animation and VFX Polish (Stage 6.3)
+
+- **My decision & step:** I improved the animations for all eight enemies. I added small changes to breathing, steps, attack poses, blocks, hurt and falls. I kept the same rigs and used the real attack stages to show when a weapon can hit.
+  - I used one visual controller with settings for each enemy. The trails follow the weapons. Confirmed hits and blocks show different sparks. I added light to the Witch's staff and animated the orb and dark flame wave. The bosses now have a short phase pulse and a small aura. Valdrin keeps his two shadow echoes and gains a flash when he lands safely.
+  - I made four small transparent textures with a script. I reused sprite slots for trails and particles and kept a fixed limit for each pool. This keeps the effects simple for mobile.
+- **How I directed AI / problems encountered:** I asked Codex to check the same fights with visuals on and off. The first pool test looked after the particles had faded, so Codex measured each sample. In the first flight expiry test, the Hero crossed the orb's path and was hit. Codex moved the Hero before the release to test expiry without contact. Unity Search reported its indexing error during batch tests.
+- **What I changed & verified:** Codex ran 40 gameplay comparison checks and 38 effect checks. All 78 passed. Health, damage, attack timing and cooldowns matched with the visual effects on and off. The tests also covered grip, cleanup, blocks, misses, projectiles, phase changes and dash landing.
+  - All 851 permanent checks and both extra audits (8/8 and 16/16) passed, for 875/875 in total. C# compiled with zero errors and warnings. Codex recorded all eight enemies in Unity.
+  - I ran all 12 manual checks for animation and visual effects in Unity. All 12 passed. Android performance and balance are still open. I can use the finished enemy prefabs for Stage 7 integration. The known production issues remain open.
+
+### 14. Walk and Run Animation Refinement (Stage 6.3.1)
+
+- **My decision & step:** I improved the way all eight enemies walk and run. The old legs swung while the body moved, so a foot could slide even when it looked planted. I kept the original rig. The thighs are part of the body sprite, and each lower leg and boot share one sprite.
+  - I used the real distance from the motor to drive each step. A foot holds a world position during support and lifts to make the next step. Running uses longer steps, higher lift and more forward lean. Backward steps are shorter. The heavy fighters shift their weight more, and the faster fighters lift their feet more.
+- **How I directed AI / problems encountered:** I asked Codex to check the same movement with the old and new poses. Early checks showed that the knees could lean the same way and that the floor offset was applied twice when a moving pose entered an attack. Codex paired the knee angles and removed the extra floor offset. I adjusted Malkar's run blend so his first phase has a clear run and Phase 2 can still lean farther. I gave Valdrin a longer visual walking step after his patrol check showed too little knee movement.
+- **What I changed & verified:** Codex ran 128 new checks across the eight enemies. All passed. The checks covered foot support, speed, stopping, walls, turning, attacks, blocks, death, reset and weapon grip. The largest measured support-foot slide while walking was 0.0153 world units between samples. The combat data and physics did not change.
+  - In the latest automated run, all 979 permanent checks and both extra audits (8/8 and 16/16) passed, for 1003/1003 in total. C# compiled with zero errors and warnings. I kept the Stage 6.3 effects.
+  - Codex recorded the old and new gait with the same motor movement. In the Editor, 1,000 warm pose updates took 3.79 to 5.90 ms, with zero managed allocations on the measured thread. The rigid leg sprites still limit knee detail. I ran all 11 manual checks for walking and running in Unity. All 11 passed. Across both stages, all 23/23 manual checks passed. Android performance still needs a device test.
+
+### 15. Production Architecture Audit (Stage 7.1)
+
+- **My decision & step:** I decided to study the production game architecture before connecting all eight enemies to the main game. I checked DuelBootstrap, DuelSetup, DuelRoundManager, PlayerController, PlayerMotor2D, CombatFeel, CombatHUDController, GameSessionState and the enemy systems. I wanted to understand the existing team architecture before changing shared code.
+- **How I directed AI / problems encountered:** I asked Codex to perform a read-only architecture audit and run diagnostic tests in isolated project copies. The audit confirmed six known integration issues:
+  - The Hero and Enemy could pass through each other.
+  - Knockback could move a dead enemy.
+  - Active knockback could continue after a round reset.
+  - The production duel always spawned Possessed Guard instead of the selected enemy.
+  - Enemies could attack after the round ended.
+  - The HUD demo timer continued running alongside the real round timer.
+
+  The audit also found that the HUD could display the wrong boss phase at exactly 50% HP. I identified these problems before starting production integration.
+- **What I changed & verified:** I confirmed that all eight enemy prefabs had their required combat, behavior and visual components. Codex reran 31 existing checks, and all 31 passed. Production enemy selection passed only 1/8 checks before the integration fixes. C# compiled with zero errors and warnings. No original project files were changed during the audit.
+
+  I prepared the integration plan for Stage 7.2–7.7. I separated enemy responsibilities from shared Player, UI and arena responsibilities. Yelnur remains responsible for the Player system, and Rassul remains responsible for arenas and UI. Android performance and final game balance were not verified during this audit.
+
+### 16. Production Enemy Selection (Stage 7.2)
+
+- **My decision & step:** I linked each opponent asset to its enemy prefab in DuelSetup. I kept the names, health and damage in OpponentData. The default Guard is only for a direct Editor launch with no game session.
+- **How I directed AI / problems encountered:** I asked Codex to reject missing and wrong catalog entries before spawning. The first menu test chose the second act because the test save had all opponents unlocked. Codex made the test select Act I before choosing Shadow Stalker.
+- **What I changed & verified:** The catalog passed 18 checks. I confirmed that all eight enemies work in the production Scene_Duel with their own data, rig and targets. Codex checked Play, Arenas, Retry, Next and return to the menu in a separate copy. The production scenes were kept as they were.
+
+### 17. Fighter Spacing and Enemy Knockback (Stage 7.3)
+
+- **My decision & step:** I kept the two kinematic bodies. Both motors now use the same collider limits in a production duel. I moved Enemy knockback into EnemyMotor2D, where it stops on death and clears on reset. Valdrin can still dash to a safe point behind the Hero.
+- **How I directed AI / problems encountered:** I asked Codex to check both sides, walls and high movement speed. The new spacing could keep the centers too far apart for a close retreat. I allowed retreat when the colliders touch and kept the old retreat values.
+- **What I changed & verified:** Codex passed 57 movement checks and six Heavy Sweep impact checks. Sweep sends one request after a valid unblocked hit on a living target. Hero knockback from Heavy Sweep still needs Yelnur's integration. Yelnur and I need to agree on push strength and what happens when the Hero blocks.
+
+### 18. Enemy Round Lifecycle and Boss Phase (Stage 7.4)
+
+- **My decision & step:** I kept DuelRoundManager in charge. It closes combat before the result or restart. The enemy stops, cancels attacks and removes its projectiles. The next round resets both fighters and keeps the Hero's existing Blight rule.
+- **How I directed AI / problems encountered:** I asked Codex to use the real boss event for the HUD. The old HUD path could show Phase 2 at exactly half HP. Both bosses now send Phase 2 only below half health.
+- **What I changed & verified:** All 30 production lifecycle checks passed. They covered timeout, attacks, combos, a counterattack, projectiles, Shadow Dash and resets. The duplicate HUD timer, reward safety, Second Wind command and campaign ending remain team tasks.
+
+### 19. Enemy Balance Review (Stage 7.5)
+
+- **My decision & step:** I kept enemy health, damage, attack times and cooldowns. I compared five scripted Hero styles for each enemy, including one with Forge upgrades.
+- **How I directed AI / problems encountered:** I asked Codex to use fixed random seeds and record outcomes and combat counters. These scripts can show a difference between enemies. Final balance still needs joint human playtesting.
+- **What I changed & verified:** The Hero won 37 of the 40 scripted rounds. Valdrin beat three styles and lost to two. His combo still deals up to 44 damage before block. I kept these values for joint playtesting.
+
+### 20. Production Validation (Stage 7.6)
+
+- **My decision & step:** I asked Codex to test in copies with separate save data and to repeat the existing suites and the old audits.
+- **How I directed AI / problems encountered:** Codex first called an internal special attack method directly from an Editor test and used an old object search API. Codex fixed the test. The Shadow Stalker audit uses a camera capture, so the version without graphics crashed. Codex reran it with D3D11 and read the knockback value from its new owner.
+- **What I changed & verified:** Codex repeated 955 Enemy checks, 24 Player checks and 24 extra audit checks in isolated runs. All 1003 passed. The final C# builds had zero errors and warnings.
+  - The production checks passed 157/157. The catalog passed 18/18 and the impact contract passed 6/6. The full automated regression passed 1184/1184 checks. Codex recorded the eight enemies in the production duel. The warm visual test found zero managed allocations on the measured thread.
+  - I reran Enemy Production Checks in the isolated SilentBladeStage727Audit project. I passed 30/30 Enemy Selection checks, 57/57 Movement Integration checks, 30/30 Round Lifecycle checks and 40/40 Balance checks. All 157/157 passed in my run. The Unity Console showed 0 errors and 0 warnings.
+  - I completed all 12/12 manual checks and confirmed that all eight enemies work in the production Scene_Duel.
+  - Android performance is still unverified. I still need to check enemy compatibility with Rassul's completed arenas.
+
+### 21. Enemy System Handoff (Stage 7.7)
+
+- **My decision & step:** I kept my work focused on enemies. I made small changes to the shared duel setup, fighter motors, combat stop and boss HUD events.
+- **How I directed AI / problems encountered:** I asked Codex to keep the current scenes, Player balance, art and save format. The shared Player and UI changes still need teammate review. Yelnur needs to review movement and round stops and connect Hero knockback from Heavy Sweep. Rassul needs to check ground, sorting, audio, the HUD timer and enemy visibility in the completed arenas.
+- **What I changed & verified:** I completed all 12 manual Unity checks and recorded the remaining team tasks.

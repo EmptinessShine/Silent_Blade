@@ -1,7 +1,9 @@
 using System.Collections;
+using SilentBlade.Combat.Prototype;
 using SilentBlade.Core;
 using SilentBlade.Data;
 using SilentBlade.Enemies;
+using SilentBlade.UI;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -41,11 +43,6 @@ namespace SilentBlade.Player
             if (FindAnyObjectByType<PlayerController>() != null) return; // scene already has a hand-placed hero
 
             var setup = Resources.Load<DuelSetup>(DuelSetup.ResourcePath);
-            if (setup == null)
-            {
-                Debug.LogWarning($"[Duel] Resources/{DuelSetup.ResourcePath} missing; run Silent Blade → Player → Build Player Assets.");
-                return;
-            }
 
             var go = new GameObject("Duel Bootstrap");
             SceneManager.MoveGameObjectToScene(go, scene);
@@ -55,30 +52,50 @@ namespace SilentBlade.Player
         /// <summary>Spawns and wires everything. Public so editor checks can run it without Play Mode.</summary>
         public void Build(DuelSetup setup)
         {
+            if (_player || _enemy) return;
+            var hud = FindAnyObjectByType<CombatHUDController>();
+            // Even a configuration error must keep prototype damage and rewards out of production.
+            if (hud) hud.SetExternalCombatBound(true);
+            if (!setup || !setup.playerPrefab || !setup.playerPrefab.GetComponent<PlayerController>() ||
+                !setup.playerPrefab.GetComponent<PlayerMotor2D>() || !setup.playerPrefab.GetComponent<PlayerCombatant>())
+            {
+                Debug.LogError("[Duel] Missing DuelSetup or invalid player prefab.", setup);
+                return;
+            }
+
             _setup = setup;
-            _opponent = GameSessionState.Instance != null ? GameSessionState.Instance.SelectedOpponent : null;
+            var session = GameSessionState.Instance;
+            _opponent = session ? session.SelectedOpponent : null;
+#if UNITY_EDITOR
+            if (!session) _opponent = setup.EditorDefaultOpponent;
+#endif
+            if (!setup.TryResolveEnemy(_opponent, out var enemyPrefab, out string error))
+            {
+                Debug.LogError($"[Duel] {error}", setup);
+                return;
+            }
+            if (hud) hud.SetProductionOpponent(_opponent);
 
             FrameCamera();
             float left = -setup.arenaHalfWidth;
             float right = setup.arenaHalfWidth;
             BuildArena(left, right);
 
-            if (setup.playerPrefab == null || setup.enemyPrefab == null)
-            {
-                Debug.LogError("[Duel] DuelSetup needs both a player and an enemy prefab.", setup);
-                return;
-            }
-
             _player = Instantiate(setup.playerPrefab, new Vector3(setup.playerSpawnX, setup.groundY, 0f), Quaternion.identity, transform)
                 .GetComponent<PlayerController>();
-            _enemy = Instantiate(setup.enemyPrefab, new Vector3(setup.enemySpawnX, setup.groundY, 0f), Quaternion.Euler(0f, 180f, 0f), transform)
+            _enemy = Instantiate(enemyPrefab, new Vector3(setup.enemySpawnX, setup.groundY, 0f), Quaternion.Euler(0f, 180f, 0f), transform)
                 .GetComponent<EnemyCombatant>();
             _player.Initialize();
             _player.name = "Player";
             _enemy.name = "Enemy";
 
-            _player.GetComponent<PlayerMotor2D>().SetArenaBounds(left, right);
-            if (_enemy.TryGetComponent(out EnemyMotor2D enemyMotor)) enemyMotor.SetArenaBounds(left, right);
+            var playerMotor = _player.GetComponent<PlayerMotor2D>();
+            var enemyMotor = _enemy.GetComponent<EnemyMotor2D>();
+            playerMotor.SetArenaBounds(left, right);
+            enemyMotor.SetArenaBounds(left, right);
+            var spacing = new DuelFighterSpacing(_player.GetComponent<BoxCollider2D>(), _enemy.GetComponent<BoxCollider2D>());
+            playerMotor.SetDuelSpacing(spacing);
+            enemyMotor.SetDuelSpacing(spacing);
 
             _player.AssignTarget(_enemy);
             if (_enemy.TryGetComponent(out EnemyController ai)) ai.AssignTarget(_player.Combatant);

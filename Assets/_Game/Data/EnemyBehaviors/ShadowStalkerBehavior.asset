@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1b4bee6c87b4c36a7b317f13033eba9, type: 3}
+  m_Name: ShadowStalkerBehavior
+  m_EditorClassIdentifier: Assembly-CSharp::SilentBlade.Data.EnemyBehaviorProfile
+  detectionRange: 3.4
+  targetLossRange: 4.4
+  patrolSpeedMultiplier: 0.4
+  chaseSpeedMultiplier: 1.3125
+  attackRangeMultiplier: 0.71875
+  basicAttack:
+    windupSeconds: 0.24
+    activeSeconds: 0.1
+    recoverySeconds: 0.12
+  followUpAttacks:
+  - windupSeconds: 0.16
+    activeSeconds: 0.1
+    recoverySeconds: 0.3
+  blockDuration: 0.4
+  blockDamageReduction: 0.6
+  blockCooldown: 1.8
+  counterattackChance: 0.3
+  retreatAfterCombo: 1
+  retreatTriggerDistance: 0.65
+  retreatDuration: 0.3
+  retreatSpeedMultiplier: 1
+  retreatCooldown: 2

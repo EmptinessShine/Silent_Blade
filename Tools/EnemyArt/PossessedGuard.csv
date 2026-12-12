@@ -1,0 +1,8 @@
+name,left,top,width,height,outWidth,outHeight
+Body,0,90,460,910,222,353
+Head,500,0,380,390,169,174
+ArmFront,886,215,218,530,108,235
+ArmBack,1105,235,210,565,100,235
+ShinFront,672,472,214,473,99,173
+ShinBack,462,472,210,482,98,174
+Spear,1330,0,206,1024,144,717

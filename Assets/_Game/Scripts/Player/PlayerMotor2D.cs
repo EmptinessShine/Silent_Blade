@@ -1,3 +1,4 @@
+using SilentBlade.Combat.Prototype;
 using UnityEngine;
 
 namespace SilentBlade.Player
@@ -13,6 +14,7 @@ namespace SilentBlade.Player
 
         private Rigidbody2D _body;
         private BoxCollider2D _collider;
+        private DuelFighterSpacing _duelSpacing;
         private Vector3 _visualScale = Vector3.one;
         private bool _initialized;
         private float _leftWall = float.NegativeInfinity;
@@ -41,6 +43,8 @@ namespace SilentBlade.Player
             _rightWall = rightInnerEdge;
         }
 
+        public void SetDuelSpacing(DuelFighterSpacing spacing) => _duelSpacing = spacing;
+
         public float ClampX(float x)
         {
             float halfWidth = _collider != null ? _collider.bounds.extents.x : 0f;
@@ -60,6 +64,7 @@ namespace SilentBlade.Player
             Face(direction);
             Vector2 position = _body.position;
             float x = ClampX(position.x + Mathf.Sign(direction) * Mathf.Max(0f, speed) * seconds);
+            if (_duelSpacing != null) x = _duelSpacing.ReserveX(_collider, x);
             if (!Mathf.Approximately(x, position.x)) _body.MovePosition(new Vector2(x, position.y));
             else Stop();
         }
@@ -84,6 +89,11 @@ namespace SilentBlade.Player
         {
             if (_body == null) return;
             _body.linearVelocity = Vector2.zero;
+            if (_duelSpacing != null)
+            {
+                _duelSpacing.ReserveX(_collider, _body.position.x);
+                _body.MovePosition(_body.position);
+            }
         }
 
         public void ResetPose()
