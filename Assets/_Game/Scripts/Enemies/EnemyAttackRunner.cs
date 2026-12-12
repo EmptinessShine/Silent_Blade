@@ -105,7 +105,7 @@ namespace SilentBlade.Enemies
         private bool TryStartSequence(EnemyAttackDefinition attack, IReadOnlyList<EnemyAttackDefinition> followUps,
             bool special, float specialCooldown)
         {
-            if (!(special ? IsSpecialReady : IsReady) || !_combatant.IsAlive || attack == null || !attack.IsValid ||
+            if (!(special ? IsSpecialReady : IsReady) || !_combatant.CombatActive || !_combatant.IsAlive || attack == null || !attack.IsValid ||
                 (!special && attack.Reposition.enabled))
                 return false;
             int count = followUps?.Count ?? 0;
@@ -149,12 +149,12 @@ namespace SilentBlade.Enemies
         }
 
         private bool CanContinue(ICombatTarget target) =>
-            _combatant.IsAlive && target != null && !(target is Object obj && obj == null) &&
+            _combatant.CombatActive && _combatant.IsAlive && target != null && !(target is Object obj && obj == null) &&
             target.IsAlive && (_sequenceTarget == null || ReferenceEquals(_sequenceTarget, target));
 
         public void Advance(float seconds, ICombatTarget target)
         {
-            if (!float.IsFinite(seconds) || seconds < 0f) return;
+            if (!_combatant.CombatActive || !float.IsFinite(seconds) || seconds < 0f) return;
             bool special = IsSpecial;
             if (special) CooldownRemaining = Mathf.Max(0f, CooldownRemaining - seconds);
             else SpecialCooldownRemaining = Mathf.Max(0f, SpecialCooldownRemaining - seconds);
@@ -300,7 +300,13 @@ namespace SilentBlade.Enemies
             if ((targetPosition.x - _motor.Position.x) * _motor.FacingDirection < 0f || !IsInRange(targetPosition, _committedRange)) return;
 
             _contactResolved = true;
+            bool requestsImpact = CurrentAttackDefinition.RequestsImpact;
+            int impactDirection = targetPosition.x >= _motor.Position.x ? 1 : -1;
             var result = target.ReceiveHit(new HitInfo(_committedDamage, _combatant));
+            if (requestsImpact && result.WasApplied && !result.WasBlocked && target.IsAlive && _combatant.IsAlive &&
+                _combatant.CombatActive &&
+                target is IEnemyImpactReceiver receiver)
+                receiver.RequestEnemyImpact(_combatant, impactDirection);
             if (result.WasApplied) SuccessfulHitCount++;
             if (result.WasApplied || result.WasBlocked) VisualHit?.Invoke(result, target, null);
         }

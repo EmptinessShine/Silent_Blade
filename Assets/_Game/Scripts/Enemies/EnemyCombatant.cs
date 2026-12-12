@@ -21,6 +21,9 @@ namespace SilentBlade.Enemies
 
         public event Action<int, int> HealthChanged;
         public event Action Died;
+        public bool CombatActive { get; private set; } = true;
+        internal void SetCombatActive(bool active) => CombatActive = active;
+
         public event Action HealthReset;
         public event Action<HitResult> VisualHitReceived;
 
@@ -33,7 +36,7 @@ namespace SilentBlade.Enemies
 
         public HitResult ReceiveHit(HitInfo hit)
         {
-            if (!IsAlive || hit.Damage <= 0)
+            if (!CombatActive || !IsAlive || hit.Damage <= 0)
             {
                 return default;
             }

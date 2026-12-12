@@ -132,7 +132,6 @@ namespace SilentBlade.PlayerEditor
             }
 
             setup.playerPrefab = playerPrefab != null ? playerPrefab : AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
-            setup.enemyPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(EnemyPrefabPath);
             setup.blockSprite = AssetDatabase.LoadAssetAtPath<Sprite>(WhiteSpritePath);
             EditorUtility.SetDirty(setup);
             return setup;

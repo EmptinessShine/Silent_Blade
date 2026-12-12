@@ -197,3 +197,59 @@
 - **What I changed & verified:** Codex ran 128 new checks across the eight enemies. All passed. The checks covered foot support, speed, stopping, walls, turning, attacks, blocks, death, reset and weapon grip. The largest measured support-foot slide while walking was 0.0153 world units between samples. The combat data and physics did not change.
   - In the latest automated run, all 979 permanent checks and both extra audits (8/8 and 16/16) passed, for 1003/1003 in total. C# compiled with zero errors and warnings. I kept the Stage 6.3 effects.
   - Codex recorded the old and new gait with the same motor movement. In the Editor, 1,000 warm pose updates took 3.79 to 5.90 ms, with zero managed allocations on the measured thread. The rigid leg sprites still limit knee detail. I ran all 11 manual checks for walking and running in Unity. All 11 passed. Across both stages, all 23/23 manual checks passed. Android performance still needs a device test.
+
+### 15. Production Architecture Audit (Stage 7.1)
+
+- **My decision & step:** I decided to study the production game architecture before connecting all eight enemies to the main game. I checked DuelBootstrap, DuelSetup, DuelRoundManager, PlayerController, PlayerMotor2D, CombatFeel, CombatHUDController, GameSessionState and the enemy systems. I wanted to understand the existing team architecture before changing shared code.
+- **How I directed AI / problems encountered:** I asked Codex to perform a read-only architecture audit and run diagnostic tests in isolated project copies. The audit confirmed six known integration issues:
+  - The Hero and Enemy could pass through each other.
+  - Knockback could move a dead enemy.
+  - Active knockback could continue after a round reset.
+  - The production duel always spawned Possessed Guard instead of the selected enemy.
+  - Enemies could attack after the round ended.
+  - The HUD demo timer continued running alongside the real round timer.
+
+  The audit also found that the HUD could display the wrong boss phase at exactly 50% HP. I identified these problems before starting production integration.
+- **What I changed & verified:** I confirmed that all eight enemy prefabs had their required combat, behavior and visual components. Codex reran 31 existing checks, and all 31 passed. Production enemy selection passed only 1/8 checks before the integration fixes. C# compiled with zero errors and warnings. No original project files were changed during the audit.
+
+  I prepared the integration plan for Stage 7.2–7.7. I separated enemy responsibilities from shared Player, UI and arena responsibilities. Yelnur remains responsible for the Player system, and Rassul remains responsible for arenas and UI. Android performance and final game balance were not verified during this audit.
+
+### 16. Production Enemy Selection (Stage 7.2)
+
+- **My decision & step:** I linked each opponent asset to its enemy prefab in DuelSetup. I kept the names, health and damage in OpponentData. The default Guard is only for a direct Editor launch with no game session.
+- **How I directed AI / problems encountered:** I asked Codex to reject missing and wrong catalog entries before spawning. The first menu test chose the second act because the test save had all opponents unlocked. Codex made the test select Act I before choosing Shadow Stalker.
+- **What I changed & verified:** The catalog passed 18 checks. I confirmed that all eight enemies work in the production Scene_Duel with their own data, rig and targets. Codex checked Play, Arenas, Retry, Next and return to the menu in a separate copy. The production scenes were kept as they were.
+
+### 17. Fighter Spacing and Enemy Knockback (Stage 7.3)
+
+- **My decision & step:** I kept the two kinematic bodies. Both motors now use the same collider limits in a production duel. I moved Enemy knockback into EnemyMotor2D, where it stops on death and clears on reset. Valdrin can still dash to a safe point behind the Hero.
+- **How I directed AI / problems encountered:** I asked Codex to check both sides, walls and high movement speed. The new spacing could keep the centers too far apart for a close retreat. I allowed retreat when the colliders touch and kept the old retreat values.
+- **What I changed & verified:** Codex passed 57 movement checks and six Heavy Sweep impact checks. Sweep sends one request after a valid unblocked hit on a living target. Hero knockback from Heavy Sweep still needs Yelnur's integration. Yelnur and I need to agree on push strength and what happens when the Hero blocks.
+
+### 18. Enemy Round Lifecycle and Boss Phase (Stage 7.4)
+
+- **My decision & step:** I kept DuelRoundManager in charge. It closes combat before the result or restart. The enemy stops, cancels attacks and removes its projectiles. The next round resets both fighters and keeps the Hero's existing Blight rule.
+- **How I directed AI / problems encountered:** I asked Codex to use the real boss event for the HUD. The old HUD path could show Phase 2 at exactly half HP. Both bosses now send Phase 2 only below half health.
+- **What I changed & verified:** All 30 production lifecycle checks passed. They covered timeout, attacks, combos, a counterattack, projectiles, Shadow Dash and resets. The duplicate HUD timer, reward safety, Second Wind command and campaign ending remain team tasks.
+
+### 19. Enemy Balance Review (Stage 7.5)
+
+- **My decision & step:** I kept enemy health, damage, attack times and cooldowns. I compared five scripted Hero styles for each enemy, including one with Forge upgrades.
+- **How I directed AI / problems encountered:** I asked Codex to use fixed random seeds and record outcomes and combat counters. These scripts can show a difference between enemies. Final balance still needs joint human playtesting.
+- **What I changed & verified:** The Hero won 37 of the 40 scripted rounds. Valdrin beat three styles and lost to two. His combo still deals up to 44 damage before block. I kept these values for joint playtesting.
+
+### 20. Production Validation (Stage 7.6)
+
+- **My decision & step:** I asked Codex to test in copies with separate save data and to repeat the existing suites and the old audits.
+- **How I directed AI / problems encountered:** Codex first called an internal special attack method directly from an Editor test and used an old object search API. Codex fixed the test. The Shadow Stalker audit uses a camera capture, so the version without graphics crashed. Codex reran it with D3D11 and read the knockback value from its new owner.
+- **What I changed & verified:** Codex repeated 955 Enemy checks, 24 Player checks and 24 extra audit checks in isolated runs. All 1003 passed. The final C# builds had zero errors and warnings.
+  - The production checks passed 157/157. The catalog passed 18/18 and the impact contract passed 6/6. The full automated regression passed 1184/1184 checks. Codex recorded the eight enemies in the production duel. The warm visual test found zero managed allocations on the measured thread.
+  - I reran Enemy Production Checks in the isolated SilentBladeStage727Audit project. I passed 30/30 Enemy Selection checks, 57/57 Movement Integration checks, 30/30 Round Lifecycle checks and 40/40 Balance checks. All 157/157 passed in my run. The Unity Console showed 0 errors and 0 warnings.
+  - I completed all 12/12 manual checks and confirmed that all eight enemies work in the production Scene_Duel.
+  - Android performance is still unverified. I still need to check enemy compatibility with Rassul's completed arenas.
+
+### 21. Enemy System Handoff (Stage 7.7)
+
+- **My decision & step:** I kept my work focused on enemies. I made small changes to the shared duel setup, fighter motors, combat stop and boss HUD events.
+- **How I directed AI / problems encountered:** I asked Codex to keep the current scenes, Player balance, art and save format. The shared Player and UI changes still need teammate review. Yelnur needs to review movement and round stops and connect Hero knockback from Heavy Sweep. Rassul needs to check ground, sorting, audio, the HUD timer and enemy visibility in the completed arenas.
+- **What I changed & verified:** I completed all 12 manual Unity checks and recorded the remaining team tasks.

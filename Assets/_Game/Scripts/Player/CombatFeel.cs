@@ -32,15 +32,12 @@ namespace SilentBlade.Player
 
         private PlayerController _player;
         private EnemyMotor2D _enemyMotor;
-        private Rigidbody2D _enemyBody;
         private Transform _camera;
         private Vector3 _cameraBase;
         private float _shakeRemaining;
         private float _shakeDuration;
         private float _shakeAmplitude;
         private float _hitStopRemaining;
-        private float _knockbackRemaining;
-        private float _knockbackVelocity;
 
         public bool InHitStop => _hitStopRemaining > 0f;
         public float LastHitStopSeconds { get; private set; }
@@ -51,11 +48,7 @@ namespace SilentBlade.Player
         {
             Unbind();
             _player = player;
-            if (enemy != null)
-            {
-                _enemyMotor = enemy.GetComponent<EnemyMotor2D>();
-                _enemyBody = enemy.GetComponent<Rigidbody2D>();
-            }
+            _enemyMotor = enemy ? enemy.GetComponent<EnemyMotor2D>() : null;
 
             if (camera != null)
             {
@@ -101,19 +94,14 @@ namespace SilentBlade.Player
         {
             LastHitStopSeconds = impact.hitStopSeconds;
             LastShakeAmplitude = impact.shakeAmplitude;
-            LastKnockback = knockbackDirection != 0 ? impact.knockback : 0f;
+            LastKnockback = _enemyMotor && _enemyMotor.RequestKnockback(knockbackDirection, impact.knockback, knockbackSeconds)
+                ? impact.knockback : 0f;
 
             if (impact.shakeAmplitude > 0f && impact.shakeSeconds > 0f && impact.shakeAmplitude >= _shakeAmplitude * (_shakeRemaining / Mathf.Max(0.001f, _shakeDuration)))
             {
                 _shakeAmplitude = impact.shakeAmplitude;
                 _shakeDuration = impact.shakeSeconds;
                 _shakeRemaining = impact.shakeSeconds;
-            }
-
-            if (LastKnockback > 0f && _enemyBody != null)
-            {
-                _knockbackVelocity = knockbackDirection * LastKnockback / knockbackSeconds;
-                _knockbackRemaining = knockbackSeconds;
             }
 
             if (impact.hitStopSeconds > 0f && Application.isPlaying) StartHitStop(impact.hitStopSeconds);
@@ -138,17 +126,6 @@ namespace SilentBlade.Player
             if (_hitStopRemaining <= 0f) return;
             _hitStopRemaining -= Time.unscaledDeltaTime;
             if (_hitStopRemaining <= 0f) EndHitStop();
-        }
-
-        private void FixedUpdate()
-        {
-            if (_knockbackRemaining <= 0f || _enemyBody == null) return;
-            float step = Mathf.Min(Time.fixedDeltaTime, _knockbackRemaining);
-            _knockbackRemaining -= step;
-            Vector2 position = _enemyBody.position;
-            float x = position.x + _knockbackVelocity * step;
-            if (_enemyMotor != null) x = _enemyMotor.ClampX(x);
-            _enemyBody.position = new Vector2(x, position.y);
         }
 
         private void LateUpdate()

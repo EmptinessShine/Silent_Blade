@@ -1,7 +1,9 @@
+using SilentBlade.Combat.Prototype;
 using UnityEngine;
 
 namespace SilentBlade.Enemies
 {
+    [DefaultExecutionOrder(-5)]
     [RequireComponent(typeof(Rigidbody2D), typeof(BoxCollider2D))]
     public sealed class EnemyMotor2D : MonoBehaviour
     {
@@ -9,6 +11,12 @@ namespace SilentBlade.Enemies
 
         private Rigidbody2D _body;
         private BoxCollider2D _collider;
+        private EnemyCombatant _combatant;
+        private DuelFighterSpacing _duelSpacing;
+        private bool _combatMovementEnabled = true;
+        private float _knockbackRemaining;
+        private float _knockbackSpeed;
+        private double _knockbackStep = double.NaN;
         private Vector3 _visualScale;
         private int _initialFacing;
         private float _leftWall = float.NegativeInfinity;
@@ -24,6 +32,7 @@ namespace SilentBlade.Enemies
         {
             _body = GetComponent<Rigidbody2D>();
             _collider = GetComponent<BoxCollider2D>();
+            _combatant = GetComponent<EnemyCombatant>();
             SpawnPosition = _body.position;
             _initialFacing = transform.right.x < 0f ? -1 : 1;
             if (visual != null) _visualScale = visual.localScale;
@@ -36,6 +45,53 @@ namespace SilentBlade.Enemies
             _rightWall = rightInnerEdge;
         }
 
+        public void SetDuelSpacing(DuelFighterSpacing spacing) => _duelSpacing = spacing;
+
+        internal bool IsAtDuelContact => _duelSpacing?.AtEnemyContact() ?? false;
+
+        private bool CanMove => _combatMovementEnabled && (!_combatant || _combatant.IsAlive);
+
+        internal void SetCombatMovement(bool enabled)
+        {
+            _combatMovementEnabled = enabled;
+            if (!enabled) CancelMotion();
+        }
+
+        public bool RequestKnockback(int direction, float distance, float seconds)
+        {
+            if (!isActiveAndEnabled || !CanMove || direction == 0 || !float.IsFinite(distance) ||
+                !float.IsFinite(seconds) || distance <= 0f || seconds <= 0f) return false;
+            _knockbackRemaining = seconds;
+            _knockbackSpeed = Mathf.Sign(direction) * distance / seconds;
+            return true;
+        }
+
+        private void FixedUpdate()
+        {
+            if (_knockbackRemaining <= 0f) return;
+            if (!CanMove)
+            {
+                CancelMotion();
+                return;
+            }
+            float step = Mathf.Min(Time.fixedDeltaTime, _knockbackRemaining);
+            _knockbackRemaining -= step;
+            _knockbackStep = Time.fixedTimeAsDouble;
+            MoveToX(_body.position.x + _knockbackSpeed * step);
+        }
+
+        public void CancelMotion()
+        {
+            _knockbackRemaining = _knockbackSpeed = 0f;
+            _knockbackStep = double.NaN;
+            Stop();
+        }
+
+        private void OnDisable()
+        {
+            if (_body) CancelMotion();
+        }
+
         public float ClampX(float x)
         {
             float halfWidth = _collider.bounds.extents.x;
@@ -46,10 +102,16 @@ namespace SilentBlade.Enemies
 
         public void StepTowards(float destinationX, float speed, float seconds)
         {
+            if (!CanMove || _knockbackStep == Time.fixedTimeAsDouble) return;
+            MoveToX(Mathf.MoveTowards(_body.position.x, ClampX(destinationX), Mathf.Max(0f, speed) * seconds));
+        }
+
+        private void MoveToX(float x)
+        {
             Vector2 position = _body.position;
-            float x = Mathf.MoveTowards(position.x, ClampX(destinationX), Mathf.Max(0f, speed) * seconds);
-            if (x != position.x) _body.MovePosition(new Vector2(x, position.y));
-            else Stop();
+            x = ClampX(x);
+            if (_duelSpacing != null) x = _duelSpacing.ReserveX(_collider, x);
+            _body.MovePosition(new Vector2(x, position.y));
         }
 
         public void Face(int direction)
@@ -72,7 +134,9 @@ namespace SilentBlade.Enemies
 
         public void Stop()
         {
+            if (_knockbackStep == Time.fixedTimeAsDouble) return;
             _body.linearVelocity = Vector2.zero;
+            if (_duelSpacing != null) _duelSpacing.ReserveX(_collider, _body.position.x);
             _body.MovePosition(_body.position);
         }
 
@@ -83,14 +147,14 @@ namespace SilentBlade.Enemies
         internal void CommitReposition(float x, float targetX)
         {
             _body.position = new Vector2(x, _body.position.y);
-            Stop();
+            CancelMotion();
             FaceTowards(targetX);
         }
 
         public void ResetPose()
         {
             _body.position = new Vector2(ClampX(SpawnPosition.x), SpawnPosition.y);
-            Stop();
+            CancelMotion();
             Face(_initialFacing);
         }
     }

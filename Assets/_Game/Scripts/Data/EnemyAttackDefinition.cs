@@ -42,9 +42,11 @@ namespace SilentBlade.Data
         [SerializeField, Min(0.01f)] private float activeSeconds = 0.12f;
         [SerializeField, Min(0.01f)] private float recoverySeconds = 0.36f;
 
+        [SerializeField] private bool requestImpact;
         [SerializeField] private AttackDelivery delivery;
         [SerializeField] private ProjectileSettings projectile;
         [SerializeField] private RepositionSettings reposition;
+        public bool RequestsImpact => requestImpact;
         public AttackDelivery Delivery => delivery;
         public RepositionSettings Reposition => reposition;
         public ProjectileSettings Projectile => projectile;

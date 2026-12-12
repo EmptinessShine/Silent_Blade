@@ -62,7 +62,7 @@ namespace SilentBlade.Enemies
         public void Step(float seconds)
         {
             if (!IsAlive) return;
-            if (!Owner || !Owner.isActiveAndEnabled || !Owner.IsAlive || ReferenceEquals(_target, Owner)
+            if (!Owner || !Owner.isActiveAndEnabled || !Owner.CombatActive || !Owner.IsAlive || ReferenceEquals(_target, Owner)
                 || (_target is Object obj && !obj) || (_target is Behaviour actor && !actor.isActiveAndEnabled)
                 || !_target.IsAlive || (_hasCollider && (!_collider || !_collider.enabled)))
             {

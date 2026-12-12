@@ -17,6 +17,11 @@ namespace SilentBlade.Data
         public EnemyAttackDefinition SpecialAttack => specialAttack;
         public float SpecialCooldown => specialCooldown;
 
+        internal bool IsValid => healthThreshold == .5f && phaseTwoBehavior &&
+            phaseTwoBehavior.BasicAttack != null && phaseTwoBehavior.BasicAttack.IsValid &&
+            float.IsFinite(specialMinRange) && specialMinRange >= 0f && float.IsFinite(specialMaxRange) &&
+            specialMinRange <= specialMaxRange && CanSelectSpecial(specialMinRange);
+
         public bool CanSelectSpecial(float distance) =>
             specialAttack != null && specialAttack.IsValid &&
             float.IsFinite(specialCooldown) && specialCooldown > 0f &&

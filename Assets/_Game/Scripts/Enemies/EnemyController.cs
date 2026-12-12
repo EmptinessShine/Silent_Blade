@@ -25,6 +25,7 @@ namespace SilentBlade.Enemies
         private bool _counterattackPending;
 
         public EnemyState State { get; private set; }
+        public bool CombatActive => _combatant && _combatant.CombatActive;
         public EnemyBehaviorProfile Behavior => _bossPhase ? _bossPhase.SelectBehavior(behavior) : behavior;
         public EnemyAttackRunner.AttackStage AttackStage => _attacks.Stage;
         public float CooldownRemaining => _attacks.CooldownRemaining;
@@ -52,7 +53,7 @@ namespace SilentBlade.Enemies
             _attacks.Cancel();
             CancelTactics();
             State = _combatant.IsAlive ? EnemyState.Patrol : EnemyState.Dead;
-            _motor.Stop();
+            _motor.CancelMotion();
         }
 
         public void AssignTarget(ICombatTarget target)
@@ -74,7 +75,7 @@ namespace SilentBlade.Enemies
                 return false;
 
             _lastIncomingOpportunity = opportunityId;
-            if (!isActiveAndEnabled || !_combatant.IsAlive || behavior == null ||
+            if (!isActiveAndEnabled || !CombatActive || !_combatant.IsAlive || behavior == null ||
                 (State != EnemyState.Patrol && State != EnemyState.Chase) || BlockCooldownRemaining > 0f ||
                 !IsFrontal(attacker)) return false;
 
@@ -107,6 +108,18 @@ namespace SilentBlade.Enemies
             return true;
         }
 
+        // Standalone arenas never close combat. Production calls this at the round boundary.
+        public void SetCombatActive(bool active)
+        {
+            if (!_combatant || active == _combatant.CombatActive) return;
+            _combatant.SetCombatActive(active);
+            _motor.SetCombatMovement(active);
+            if (active) return;
+            _attacks.Cancel();
+            CancelTactics();
+            State = _combatant.IsAlive ? EnemyState.Patrol : EnemyState.Dead;
+        }
+
         public void ResetEnemy()
         {
             _combatant.ResetHealth();
@@ -123,6 +136,7 @@ namespace SilentBlade.Enemies
 
         private void FixedUpdate()
         {
+            if (!CombatActive) return;
             if (!_combatant.IsAlive)
             {
                 if (State != EnemyState.Dead) EnterDead();
@@ -147,7 +161,7 @@ namespace SilentBlade.Enemies
             bool retreatOnCompletion = Behavior.RetreatAfterCombo && _attacks.AttackCount > 1;
             int completed = _attacks.CompletedSequenceCount;
             _attacks.Advance(step, target);
-            if (State == EnemyState.Dead) return;
+            if (!CombatActive || State == EnemyState.Dead) return;
 
             if (State == EnemyState.Attack)
             {
@@ -186,7 +200,9 @@ namespace SilentBlade.Enemies
 
             Vector2 targetPosition = target.Position;
             _motor.FaceTowards(targetPosition.x);
-            if (distance <= Behavior.RetreatTriggerDistance && TryStartRetreat(target, data, step)) return;
+            // Separation can keep two wide colliders farther apart than the configured center distance.
+            if ((distance <= Behavior.RetreatTriggerDistance || _motor.IsAtDuelContact) &&
+                TryStartRetreat(target, data, step)) return;
 
             if (_bossPhase && IsFrontal(target) && _bossPhase.CanSelectSpecial(distance) &&
                 _attacks.TryStartSpecial(_bossPhase.Profile.SpecialAttack, _bossPhase.Profile.SpecialCooldown))
@@ -320,7 +336,7 @@ namespace SilentBlade.Enemies
             State = EnemyState.Dead;
             _attacks.Cancel();
             CancelTactics();
-            _motor.Stop();
+            _motor.CancelMotion();
         }
 
         private void OnDrawGizmosSelected()
