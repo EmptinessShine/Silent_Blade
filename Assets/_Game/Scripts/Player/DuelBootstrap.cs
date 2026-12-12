@@ -119,6 +119,32 @@ namespace SilentBlade.Player
             CreateBlock(arena, "Ground", new Vector2(0f, groundTop - 1f), new Vector2((right - left) + 4f, 2f), _setup.groundColor, false);
             CreateBlock(arena, "Left Wall", new Vector2(left - 0.25f, groundTop + 2f), new Vector2(0.5f, 6f), _setup.wallColor, true);
             CreateBlock(arena, "Right Wall", new Vector2(right + 0.25f, groundTop + 2f), new Vector2(0.5f, 6f), _setup.wallColor, true);
+
+            Sprite background = DuelSetup.LoadArenaBackground(_opponent?.arenaKey);
+            if (background == null) return; // Keep the visible prototype arena when art is missing.
+
+            // The art already includes the floor. Preserve the wall colliders and their scale.
+            foreach (var block in arena.GetComponentsInChildren<SpriteRenderer>())
+                block.enabled = false;
+
+            var backdrop = new GameObject("Background").AddComponent<SpriteRenderer>();
+            backdrop.transform.SetParent(arena, false);
+            backdrop.sprite = background;
+            backdrop.sortingOrder = -20;
+
+            // All four paintings have the walking line 30% up from the bottom.
+            // Keep that line at groundY even on ultrawide screens or during camera shake.
+            const float floorFraction = 0.30f;
+            const float shake = 0.25f;
+            float halfHeight = _setup.cameraSize;
+            float aspect = Camera.main != null ? Camera.main.aspect : 16f / 9f;
+            Vector2 size = background.bounds.size;
+            float height = Mathf.Max(9.4f, 2f * (halfHeight * aspect + shake) * size.y / size.x);
+            float cameraAboveFloor = _setup.cameraY - groundTop;
+            height = Mathf.Max(height, (halfHeight + shake - cameraAboveFloor) / floorFraction,
+                (halfHeight + shake + cameraAboveFloor) / (1f - floorFraction));
+            backdrop.transform.localScale = Vector3.one * (height / size.y);
+            backdrop.transform.position = new Vector3(0f, groundTop + (0.5f - floorFraction) * height, 0f);
         }
 
         private void CreateBlock(Transform parent, string name, Vector2 center, Vector2 size, Color color, bool solid)
