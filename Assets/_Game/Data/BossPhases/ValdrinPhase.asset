@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78975a9a75c04718a202c33671ca665d, type: 3}
+  m_Name: ValdrinPhase
+  m_EditorClassIdentifier: Assembly-CSharp::SilentBlade.Data.BossPhaseProfile
+  healthThreshold: 0.5
+  phaseTwoBehavior: {fileID: 11400000, guid: dac9a6bcfbf14cfb8f690c769bc567c0, type: 2}
+  specialAttack:
+    windupSeconds: 0.35
+    activeSeconds: 0.10
+    recoverySeconds: 0.40
+    reposition:
+      enabled: 1
+      preparationSeconds: 0.45
+      transitSeconds: 0.18
+      separation: 1.15
+  specialMinRange: 2
+  specialMaxRange: 4.5
+  specialCooldown: 5

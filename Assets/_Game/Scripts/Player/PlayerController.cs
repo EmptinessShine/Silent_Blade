@@ -147,6 +147,23 @@ namespace SilentBlade.Player
             SetState(PlayerState.Idle);
         }
 
+        internal void SetRoundCombatActive(bool active)
+        {
+            if (_combatant.RoundCombatActive == active) return;
+            _combatant.RoundCombatActive = active;
+            if (active) return;
+
+            CancelAttack();
+            _heldMove = 0;
+            _tapMoveRemaining = 0f;
+            _heldBlock = false;
+            _tapBlockRemaining = 0f;
+            _bufferedAttack = PlayerAttackKind.None;
+            _hurtRemaining = 0f;
+            _motor.Stop();
+            SetState(_combatant.IsAlive ? PlayerState.Idle : PlayerState.Dead);
+        }
+
         // ---------- Input API (keyboard / touch call these) ----------
 
         public void SetHeldMove(int direction) => _heldMove = Math.Sign(direction);
@@ -186,7 +203,7 @@ namespace SilentBlade.Player
         public void Tick(float seconds)
         {
             Initialize();
-            if (Config == null) return;
+            if (Config == null || !_combatant.RoundCombatActive) return;
             if (!_combatant.IsAlive)
             {
                 if (State != PlayerState.Dead) HandleDied();
@@ -240,7 +257,7 @@ namespace SilentBlade.Player
 
         private void BufferAttack(PlayerAttackKind kind)
         {
-            if (!_combatant.IsAlive) return;
+            if (!_combatant.RoundCombatActive || !_combatant.IsAlive) return;
             _bufferedAttack = kind;
             _bufferRemaining = InputBufferSeconds;
         }
@@ -281,7 +298,11 @@ namespace SilentBlade.Player
         {
             while (AttackStage != PlayerAttackStage.None)
             {
-                if (AttackStage == PlayerAttackStage.Active) TryHit();
+                if (AttackStage == PlayerAttackStage.Active)
+                {
+                    TryHit();
+                    if (AttackStage == PlayerAttackStage.None) return;
+                }
                 if (seconds < _stageRemaining)
                 {
                     _stageRemaining -= seconds;
@@ -314,14 +335,16 @@ namespace SilentBlade.Player
             if (target == null || !IsInReach(target, _attack.range)) return;
 
             _contactResolved = true;
-            int damage = Mathf.RoundToInt(_attack.damage * (1f + _bladeLevel * Config.bladeDamageBonusPerLevel));
+            PlayerAttackKind kind = CurrentAttack;
+            PlayerAttackDefinition attack = _attack;
+            int damage = Mathf.RoundToInt(attack.damage * (1f + _bladeLevel * Config.bladeDamageBonusPerLevel));
             HitResult result = target.ReceiveHit(new HitInfo(damage, _combatant));
             if (!result.WasApplied && !result.WasBlocked) return;
 
             SuccessfulHits++;
-            if (broadcastEvents) CombatEvents.RaiseAttackHit(_attack.isHeavy);
-            if (!result.WasBlocked) AddBlightScaled(_attack.blightGainOnHit);
-            AttackLanded?.Invoke(CurrentAttack, result);
+            if (broadcastEvents) CombatEvents.RaiseAttackHit(attack.isHeavy);
+            if (!result.WasBlocked) AddBlightScaled(attack.blightGainOnHit);
+            AttackLanded?.Invoke(kind, result);
         }
 
         /// <summary>Called by PlayerCombatant when a hit arrives.</summary>

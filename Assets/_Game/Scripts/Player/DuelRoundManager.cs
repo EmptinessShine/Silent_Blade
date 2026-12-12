@@ -21,9 +21,8 @@ namespace SilentBlade.Player
         private PlayerController _player;
         private EnemyCombatant _enemy;
         private EnemyController _enemyAi;
-        private OpponentData _opponent;
+        private BossPhaseController _boss;
         private TMP_Text _timerLabel;
-        private bool _phase2Raised;
         private bool _lastDuelWasVictory;
 
         public Phase State { get; private set; } = Phase.Fighting;
@@ -35,17 +34,24 @@ namespace SilentBlade.Player
 
         public void Begin(DuelSetup setup, PlayerController player, EnemyCombatant enemy, OpponentData opponent)
         {
+            if (_setup) return;
             _setup = setup;
             _player = player;
             _enemy = enemy;
             _enemyAi = enemy.GetComponent<EnemyController>();
-            _opponent = opponent;
+            _boss = enemy.GetComponent<BossPhaseController>();
             TimeRemaining = setup.roundSeconds;
 
             _enemy.HealthChanged += HandleEnemyHealth;
             _enemy.Died += HandleEnemyKo;
             _player.Combatant.Died += HandlePlayerKo;
             CombatEvents.OnPlayerHpChanged += HandleHudPlayerHp;
+            if (_boss)
+            {
+                _boss.PhaseChanged += HandleBossPhaseChanged;
+                HandleBossPhaseChanged(_boss.Phase);
+            }
+            SetFightersActive(true);
 
             var hud = FindAnyObjectByType<CombatHUDController>();
             if (hud != null)
@@ -58,6 +64,7 @@ namespace SilentBlade.Player
         private void OnDestroy()
         {
             CombatEvents.OnPlayerHpChanged -= HandleHudPlayerHp;
+            if (_boss) _boss.PhaseChanged -= HandleBossPhaseChanged;
             if (_enemy != null)
             {
                 _enemy.HealthChanged -= HandleEnemyHealth;
@@ -98,9 +105,8 @@ namespace SilentBlade.Player
             if (_enemyAi != null) _enemyAi.ResetEnemy();
             else _enemy.ResetHealth();
 
-            _phase2Raised = false;
-            CombatEvents.RaiseBossPhaseChanged(1);
             State = Phase.Fighting;
+            SetFightersActive(true);
         }
 
         private void HandleEnemyKo() => EndRound(true);
@@ -112,32 +118,33 @@ namespace SilentBlade.Player
             if (State != Phase.Fighting) return;
             if (playerWon == true) PlayerWins++;
             else if (playerWon == false) EnemyWins++;
-            CombatEvents.RaiseRoundUpdated(PlayerWins, EnemyWins);
-
             bool duelOver = PlayerWins >= _setup.roundsToWin || EnemyWins >= _setup.roundsToWin;
             State = duelOver ? Phase.DuelOver : Phase.RoundOver;
             if (duelOver) _lastDuelWasVictory = PlayerWins >= _setup.roundsToWin;
+            SetFightersActive(false);
+            CombatEvents.RaiseRoundUpdated(PlayerWins, EnemyWins);
 
-            if (Application.isPlaying && isActiveAndEnabled) StartCoroutine(AfterRound(duelOver));
+            if (Application.isPlaying && isActiveAndEnabled) StartCoroutine(AfterRound(duelOver, Round));
             else if (duelOver) CombatEvents.RaiseDuelFinished(_lastDuelWasVictory);
         }
 
-        private IEnumerator AfterRound(bool duelOver)
+        private IEnumerator AfterRound(bool duelOver, int round)
         {
             yield return new WaitForSeconds(duelOver ? _setup.resultDelaySeconds : _setup.roundRestartDelay);
-            if (duelOver) CombatEvents.RaiseDuelFinished(_lastDuelWasVictory);
-            else StartNextRound();
+            if (Round != round) yield break;
+            if (duelOver && State == Phase.DuelOver) CombatEvents.RaiseDuelFinished(_lastDuelWasVictory);
+            else if (!duelOver) StartNextRound();
         }
 
-        private void HandleEnemyHealth(int current, int max)
+        private void SetFightersActive(bool active)
         {
-            CombatEvents.RaiseEnemyHpChanged(current, max);
-            if (!_phase2Raised && _opponent != null && _opponent.isBoss && current > 0 && current <= max * 0.5f)
-            {
-                _phase2Raised = true;
-                CombatEvents.RaiseBossPhaseChanged(2);
-            }
+            if (_player) _player.SetRoundCombatActive(active);
+            if (_enemyAi) _enemyAi.SetCombatActive(active);
+            else if (_enemy) _enemy.SetCombatActive(active);
         }
+
+        private void HandleEnemyHealth(int current, int max) => CombatEvents.RaiseEnemyHpChanged(current, max);
+        private void HandleBossPhaseChanged(BossPhase phase) => CombatEvents.RaiseBossPhaseChanged((int)phase);
 
         // The result window's "Second Wind" ad restores HP through CombatHUDController.ApplySecondWindRestore,
         // which raises PlayerHpChanged. Mirror it onto the real hero: the lost deciding round is taken back
@@ -151,6 +158,7 @@ namespace SilentBlade.Player
             PlayerCombatant hero = _player.Combatant;
             if (!hero.IsAlive) hero.Revive((float)current / max);
             else CombatEvents.RaisePlayerHpChanged(hero.CurrentHealth, hero.MaxHealth); // lost on time: keep real HP
+            SetFightersActive(true);
             CombatEvents.RaiseRoundUpdated(PlayerWins, EnemyWins);
         }
     }

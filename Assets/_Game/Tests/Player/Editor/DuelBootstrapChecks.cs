@@ -24,7 +24,8 @@ namespace SilentBlade.Tests.Player
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             DuelSetup setup = PlayerSceneBuilder.BuildDuelSetup(null);
-            Require(setup.playerPrefab != null && setup.enemyPrefab != null, "DuelSetup must reference both prefabs.");
+            Require(setup.playerPrefab != null && setup.TryResolveEnemy(setup.EditorDefaultOpponent, out _, out _),
+                "DuelSetup must reference the Hero and the editor default enemy.");
             Require(Resources.Load<DuelSetup>(DuelSetup.ResourcePath) == setup, "DuelSetup must load from Resources.");
 
             EditorSceneManager.OpenScene(DuelScenePath, OpenSceneMode.Single);

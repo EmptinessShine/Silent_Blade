@@ -13,7 +13,24 @@ MonoBehaviour:
   m_Name: DuelSetup
   m_EditorClassIdentifier: Assembly-CSharp::SilentBlade.Player.DuelSetup
   playerPrefab: {fileID: 6087887442758889898, guid: d0c250f9bc952469eb8c0b3bdbc334d5, type: 3}
-  enemyPrefab: {fileID: 100, guid: f1e69b257dc84561ba56141f83565a7c, type: 3}
+  editorDefaultOpponent: {fileID: 11400000, guid: cff292e47eb2f4f859ec76cdcaa33f88, type: 2}
+  enemyCatalog:
+  - opponent: {fileID: 11400000, guid: cff292e47eb2f4f859ec76cdcaa33f88, type: 2}
+    prefab: {fileID: 100, guid: f1e69b257dc84561ba56141f83565a7c, type: 3}
+  - opponent: {fileID: 11400000, guid: 2ba59251c9b9e4ce3b23f5196bfcef63, type: 2}
+    prefab: {fileID: 100, guid: 10ba8a3e470b47e88af4ec77e90a0e03, type: 3}
+  - opponent: {fileID: 11400000, guid: bd9cb55c1ae5e458a82de93f714a2d4d, type: 2}
+    prefab: {fileID: 100, guid: c8111371daaf487bb0aca61519d53612, type: 3}
+  - opponent: {fileID: 11400000, guid: fc0237913fb6e4ae0a976569f02b0d65, type: 2}
+    prefab: {fileID: 100, guid: 283d8f3d86324a33980b74e8bb0b8bb2, type: 3}
+  - opponent: {fileID: 11400000, guid: 1929ac0a7ab524b6c80e525fb3a13b11, type: 2}
+    prefab: {fileID: 100, guid: 37fdb548ce3d410ebf0191b995bc592d, type: 3}
+  - opponent: {fileID: 11400000, guid: 6666d7c8c741a4e90ab4a864803dba75, type: 2}
+    prefab: {fileID: 100, guid: b3f66d9517f54da7af9501e2fcd03ddc, type: 3}
+  - opponent: {fileID: 11400000, guid: 9a6f13762fdc24a79bdab7b7f586f78f, type: 2}
+    prefab: {fileID: 100, guid: faef48312469433191207ef0f35541e3, type: 3}
+  - opponent: {fileID: 11400000, guid: 9b44662bcc6d94c1a82ed8fdd678f3c3, type: 2}
+    prefab: {fileID: 100, guid: bc7a57813e0549898287ce5eeafa72a4, type: 3}
   playerSpawnX: -2.5
   enemySpawnX: 2.5
   groundY: -1.2

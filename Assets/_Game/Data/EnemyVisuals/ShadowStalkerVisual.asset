@@ -1,0 +1,106 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c0fd0a8a79c4bd788addd92716e4bb3, type: 3}
+  m_Name: ShadowStalkerVisual
+  m_EditorClassIdentifier: Assembly-CSharp::SilentBlade.Enemies.EnemyVisualProfile
+  visualId: shadow_stalker
+  sortingLayerId: 0
+  groupOrder: 1
+  body:
+    sprite: {fileID: 21300000, guid: d8c714a620b64bcb80badec981a68921, type: 3}
+    offset: {x: 0, y: 0.9533333}
+    restAngle: 0
+    order: 4
+  head:
+    sprite: {fileID: 21300000, guid: 2bd3dbf4ba0d4bba925a6df2283f2135, type: 3}
+    offset: {x: 0.0166667, y: 0.4633333}
+    restAngle: 0
+    order: 5
+  armFront:
+    sprite: {fileID: 21300000, guid: ff3781ccb0994c50b5af809e5580ea09, type: 3}
+    offset: {x: -0.1866667, y: 0.3833333}
+    restAngle: 35
+    order: 7
+  armBack:
+    sprite: {fileID: 21300000, guid: 4ac45e57728447a1ac8279a102cf69a6, type: 3}
+    offset: {x: 0.1366667, y: 0.3733333}
+    restAngle: 65
+    order: 1
+  shinFront:
+    sprite: {fileID: 21300000, guid: e8779cfa388949799a17a55f29fd5f0d, type: 3}
+    offset: {x: 0.1166667, y: -0.4733333}
+    restAngle: 3
+    order: 3
+  shinBack:
+    sprite: {fileID: 21300000, guid: 035a48249cbc42c5831bc7ad585494ba, type: 3}
+    offset: {x: -0.1533333, y: -0.4733333}
+    restAngle: -6
+    order: 2
+  primaryEquipment:
+    sprite: {fileID: 21300000, guid: a00bfd3dbb8546b4a47ca9753f831507, type: 3}
+    offset: {x: 0, y: 0}
+    restAngle: -147
+    order: 6
+  secondaryEquipment:
+    sprite: {fileID: 21300000, guid: ed5a3e2004914937a10fcebf20c8e998, type: 3}
+    offset: {x: 0, y: 0}
+    restAngle: -114
+    order: 0
+  handFront: {x: 0.0533333, y: -0.5366667}
+  handBack: {x: 0.0466667, y: -0.5333333}
+  primaryScale: 1
+  secondaryScale: 0.96
+  animationStyle: 1
+  poseSmoothing: 22
+  walkCycleSpeed: 19
+  breathingAmplitude: 0.006
+  flashSeconds: 0.18
+  damageTint: {r: 1, g: 0.45, b: 0.42, a: 1}
+  twoHanded: 0
+  strideDegrees: 23
+  thrustReach: 0.06
+  fallSeconds: 0.56
+  fallenHeight: 0.27
+  groundSnapLimit: 0.12
+  frontSole: {x: -0.0966667, y: 0.1033333, z: -0.4833333}
+  backSole: {x: -0.07, y: 0.1366667, z: -0.47}
+  vfx:
+    streak: {fileID: 21300000, guid: c6a7c9e4e71f44309ecfafa0e8c744db, type: 3}
+    spark: {fileID: 21300000, guid: 4da4960532c7400bb076fe7ce4f0417c, type: 3}
+    halo: {fileID: 21300000, guid: 307d0a073c224d278261c2e63f0b1a91, type: 3}
+    flame: {fileID: 21300000, guid: a118864b23924cbcac1fd0ee7b11c9ff, type: 3}
+    primaryTrail: 1
+    secondaryTrail: 1
+    shieldSparks: 0
+    bossAura: 0
+    shadowDash: 0
+    flightStyle: 0
+    accent: {r: 0.66, g: 0.66, b: 1, a: 1}
+    alternate: {r: 0.87, g: 0.76, b: 1, a: 1}
+    trailWidth: 0.083
+    trailSegments: 5
+    burstCapacity: 16
+    motionWeight: 0.8
+    impactWeight: 0.42
+  locomotion:
+    enabled: 1
+    walkCycleDistance: 0.66
+    runCycleDistance: 1.16
+    walkSpeed: 1.75
+    runSpeed: 3.75
+    walkLift: 0.085
+    runLift: 0.18
+    runLean: 8
+    contactDrop: 0.018
+    armInertia: 4.2
+    maxLegCorrection: 0.23
+    walkContact: 0.59

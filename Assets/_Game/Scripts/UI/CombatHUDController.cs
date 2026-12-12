@@ -57,6 +57,7 @@ namespace SilentBlade.UI
         public event Action OnDarkStrike;
 
         private bool _externalCombatBound;
+        private OpponentData _productionOpponent;
         private int _demoPlayerHp;
         private int _demoPlayerMaxHp;
         private int _demoEnemyHp;
@@ -101,6 +102,8 @@ namespace SilentBlade.UI
         }
 
         public void SetExternalCombatBound(bool bound) => _externalCombatBound = bound;
+
+        public void SetProductionOpponent(OpponentData opponent) => _productionOpponent = opponent;
 
         private void Start()
         {
@@ -209,7 +212,7 @@ namespace SilentBlade.UI
 
         private void RefreshOpponentHeader()
         {
-            OpponentData opp = GameSessionState.Instance != null ? GameSessionState.Instance.SelectedOpponent : null;
+            OpponentData opp = _productionOpponent ? _productionOpponent : GameSessionState.Instance?.SelectedOpponent;
             if (opp == null || LocalizationManager.Instance == null) return;
             if (enemyNameLabel != null) enemyNameLabel.text = LocalizationManager.Instance.Get(opp.nameKey);
             if (arenaNameLabel != null) arenaNameLabel.text = LocalizationManager.Instance.Get(opp.arenaKey);
@@ -332,11 +335,6 @@ namespace SilentBlade.UI
             CombatEvents.RaiseBlightChanged(_demoBlight);
 
             OpponentData opp = GameSessionState.Instance != null ? GameSessionState.Instance.SelectedOpponent : null;
-            if (opp != null && opp.isBoss && _demoEnemyHp <= _demoEnemyMaxHp * 0.5f)
-            {
-                CombatEvents.RaiseBossPhaseChanged(2);
-            }
-
             if (_demoEnemyHp <= 0)
             {
                 HandleRoundUpdated(2, 0);

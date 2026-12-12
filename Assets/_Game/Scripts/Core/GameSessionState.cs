@@ -48,6 +48,7 @@ namespace SilentBlade.Core
 
         public void SelectOpponent(int id)
         {
+            SelectedOpponent = null;
             foreach (var opp in opponents)
             {
                 if (opp != null && opp.id == id)
