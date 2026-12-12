@@ -24,9 +24,9 @@ namespace SilentBlade.Enemies
                 sprite.sortingLayerID = profile.sortingLayerId;
                 sprite.sortingOrder = profile.groupOrder - 1;
                 sprite.flipX = body.TransformVector(Vector3.right).x < 0;
-                var offset = Vector3.right * (worldOffset * (.25f + .23f * i));
+                var offset = Vector3.right * (worldOffset * (.27f + .25f * i));
                 sprite.transform.SetPositionAndRotation(body.position - offset, body.rotation);
-                sprite.color = new Color(.84f, .49f, 1f, (.43f - .13f * i) * Mathf.Sin(Mathf.PI * progress));
+                sprite.color = new Color(.84f, .49f, 1f, (.53f - .15f * i) * Mathf.Sin(Mathf.PI * progress));
                 sprite.enabled = true;
             }
         }

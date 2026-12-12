@@ -33,8 +33,21 @@ namespace SilentBlade.Enemies
         public int ReleasedProjectileCount { get; private set; }
         public EnemyProjectile LatestProjectile => ActiveProjectileCount > 0 ? _shots[_shots.Count - 1] : null;
 
-        internal void Forget(EnemyProjectile shot) => _shots?.Remove(shot);
-        internal void RecordProjectileHit() => SuccessfulHitCount++;
+        public event System.Action<HitResult, ICombatTarget, EnemyProjectile> VisualHit;
+        public event System.Action<EnemyProjectile> VisualProjectileReleased;
+        public event System.Action<EnemyProjectile> VisualProjectileRemoved;
+
+        internal void Forget(EnemyProjectile shot)
+        {
+            _shots?.Remove(shot);
+            VisualProjectileRemoved?.Invoke(shot);
+        }
+
+        internal void RecordProjectileContact(HitResult hit, ICombatTarget target, EnemyProjectile shot)
+        {
+            if (hit.WasApplied) SuccessfulHitCount++;
+            if (hit.WasApplied || hit.WasBlocked) VisualHit?.Invoke(hit, target, shot);
+        }
 
         public void ClearProjectiles()
         {
@@ -275,9 +288,11 @@ namespace SilentBlade.Enemies
                 _contactResolved = true;
                 if (ReferenceEquals(target, _combatant) || (target is Behaviour actor && !actor.isActiveAndEnabled)) return;
                 _shots ??= new List<EnemyProjectile>(2);
-                _shots.Add(EnemyProjectile.Launch(this, _combatant, _motor, target,
-                    CurrentAttackDefinition.Projectile, _castFacing, _committedDamage));
+                var shot = EnemyProjectile.Launch(this, _combatant, _motor, target,
+                    CurrentAttackDefinition.Projectile, _castFacing, _committedDamage);
+                _shots.Add(shot);
                 ReleasedProjectileCount++;
+                VisualProjectileReleased?.Invoke(shot);
                 return;
             }
 
@@ -285,10 +300,9 @@ namespace SilentBlade.Enemies
             if ((targetPosition.x - _motor.Position.x) * _motor.FacingDirection < 0f || !IsInRange(targetPosition, _committedRange)) return;
 
             _contactResolved = true;
-            if (target.ReceiveHit(new HitInfo(_committedDamage, _combatant)).WasApplied)
-            {
-                SuccessfulHitCount++;
-            }
+            var result = target.ReceiveHit(new HitInfo(_committedDamage, _combatant));
+            if (result.WasApplied) SuccessfulHitCount++;
+            if (result.WasApplied || result.WasBlocked) VisualHit?.Invoke(result, target, null);
         }
     }
 }

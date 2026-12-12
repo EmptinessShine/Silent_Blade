@@ -22,6 +22,7 @@ namespace SilentBlade.Enemies
         public event Action<int, int> HealthChanged;
         public event Action Died;
         public event Action HealthReset;
+        public event Action<HitResult> VisualHitReceived;
 
         private void Awake()
         {
@@ -52,7 +53,9 @@ namespace SilentBlade.Enemies
                 Died?.Invoke();
             }
 
-            return new HitResult(damageApplied, killed, blocked);
+            var result = new HitResult(damageApplied, killed, blocked);
+            if (result.WasApplied || result.WasBlocked) VisualHitReceived?.Invoke(result);
+            return result;
         }
 
         public void ResetHealth()

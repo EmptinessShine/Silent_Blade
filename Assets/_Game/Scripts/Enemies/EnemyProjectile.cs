@@ -20,6 +20,7 @@ namespace SilentBlade.Enemies
         public int Damage { get; private set; }
         public int FacingDirection { get; private set; }
         public float Speed { get; private set; }
+        public float VisualHalfSize => _radius;
         public bool IsAlive { get; private set; }
         public Vector2 Position { get; private set; }
 
@@ -90,7 +91,8 @@ namespace SilentBlade.Enemies
                 Position = center - Vector2.right * (FacingDirection * half.x);
                 var runner = _runner;
                 Despawn();
-                if (_target.ReceiveHit(new HitInfo(Damage, this)).WasApplied && runner) runner.RecordProjectileHit();
+                var hit = _target.ReceiveHit(new HitInfo(Damage, this));
+                if (runner) runner.RecordProjectileContact(hit, _target, this);
                 return;
             }
             _previousCenter = center;

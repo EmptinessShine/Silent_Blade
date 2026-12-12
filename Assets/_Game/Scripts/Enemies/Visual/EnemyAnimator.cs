@@ -12,7 +12,7 @@ namespace SilentBlade.Enemies
         public struct Pose
         {
             public Vector2 RootOffset, BodyOffset;
-            internal Vector2 BackShoulder;
+            internal Vector2 BackShoulder, FrontLegOffset, BackLegOffset;
             public float RootAngle, BodyAngle, HeadAngle;
             public float ArmFront, ArmBack, ShinFront, ShinBack;
             public float Primary, Secondary, LiftFront, LiftBack;
@@ -21,6 +21,8 @@ namespace SilentBlade.Enemies
             {
                 RootOffset = Vector2.Lerp(a.RootOffset, b.RootOffset, t),
                 BodyOffset = Vector2.Lerp(a.BodyOffset, b.BodyOffset, t),
+                FrontLegOffset = Vector2.Lerp(a.FrontLegOffset, b.FrontLegOffset, t),
+                BackLegOffset = Vector2.Lerp(a.BackLegOffset, b.BackLegOffset, t),
                 RootAngle = Mathf.Lerp(a.RootAngle, b.RootAngle, t),
                 BodyAngle = Mathf.Lerp(a.BodyAngle, b.BodyAngle, t),
                 HeadAngle = Mathf.Lerp(a.HeadAngle, b.HeadAngle, t),
@@ -36,6 +38,15 @@ namespace SilentBlade.Enemies
         }
 
         private EnemyAppearance _appearance;
+        private EnemyLocomotionGait _gait;
+        public float LocomotionTravel => _gait.Travel;
+        public float LocomotionPhase => _gait.Phase;
+        public float LocomotionSpeed => _gait.Speed;
+        public float LocomotionWeight => _gait.Weight;
+        public float LocomotionRun => _gait.Run;
+        public float LocomotionDirection => _gait.Direction;
+        public bool FrontFootPlanted => _gait.FrontSupport;
+        public bool BackFootPlanted => _gait.BackSupport;
         private BossPhaseController _boss;
         private BossPhase _observedPhase;
         private EnemyShadowTrail _shadowTrail;
@@ -47,7 +58,6 @@ namespace SilentBlade.Enemies
         private SpriteRenderer _ground;
         private Pose _basePose, _entry, _fallFrom;
         private Stage _stage;
-        private double _stageStart;
         private int _seenCounters, _seenBlocks, _element = -1;
         private bool _blockedHit;
         private float _breath, _stride, _motion, _lastX, _hurt, _fall;
@@ -104,6 +114,7 @@ namespace SilentBlade.Enemies
         public void ResetVisual()
         {
             _shadowTrail?.Hide();
+            _gait = default;
             Current = _basePose = _entry = _fallFrom = default;
             _breath = _stride = _motion = _hurt = _fall = 0f;
             _dying = _sampled = IsCounterattack = false;
@@ -150,10 +161,10 @@ namespace SilentBlade.Enemies
             _seenCounters = count;
             int element = _attacks != null ? _attacks.CurrentAttackIndex : -1;
             if (_stage == next && _element == element) return;
+            bool walkingIntoAction = _stage == Stage.None && next != Stage.None && _gait.Weight > 0;
             _element = element;
             _stage = next;
-            _stageStart = Time.fixedTimeAsDouble;
-            _entry = _basePose;
+            _entry = walkingIntoAction ? UnsnappedPose() : _basePose;
         }
 
         private void FixedUpdate()
@@ -172,6 +183,8 @@ namespace SilentBlade.Enemies
             if (maxStep <= 0f || Mathf.Abs(dx) > maxStep * 1.5f ||
                 (State != EnemyState.Patrol && State != EnemyState.Chase && State != EnemyState.Retreat))
                 dx = 0f;
+            if (_stage != Stage.None) dx = 0f;
+            _gait.Sample(_appearance.Profile.locomotion, dx, Time.fixedDeltaTime, FacingDirection);
             _motion = maxStep > 0f ? Mathf.Clamp01(Mathf.Abs(dx) / maxStep) : 0f;
             if (_motion > 0f)
                 _stride = Mathf.Repeat(_stride + dx * _appearance.Profile.walkCycleSpeed / speed, 2f * Mathf.PI);
@@ -195,7 +208,7 @@ namespace SilentBlade.Enemies
             {
                 if (!_dying)
                 {
-                    _fallFrom = _basePose;
+                    _fallFrom = _gait.Weight > 0 ? UnsnappedPose() : _basePose;
                     _dying = true;
                 }
                 _fall = Mathf.Min(1f, _fall + dt / profile.fallSeconds);
@@ -222,6 +235,12 @@ namespace SilentBlade.Enemies
                     : Heavy(profile) ? HeavyAxePoses.Fall(profile, _fallFrom, _fall)
                     : Dual(profile) ? DualDaggerPoses.Fall(_fallFrom, down, _fall)
                     : Pose.Blend(_fallFrom, down, Mathf.SmoothStep(0f, 1f, _fall * _fall));
+                if (profile.vfx != null && _fall > 0f && _fall < 1f)
+                {
+                    float settle = Mathf.Sin(_fall * Mathf.PI) * profile.vfx.motionWeight;
+                    fall.HeadAngle -= 5f * settle;
+                    fall.ShinBack += 6f * settle;
+                }
                 Present(fall, Mathf.Min(flash, 1f - _fall));
                 return;
             }
@@ -232,6 +251,8 @@ namespace SilentBlade.Enemies
                 _observedPhase = _boss.Phase;
                 _phaseFlash = _observedPhase == BossPhase.Two ? .35f : 0f;
             }
+            bool movingState = State == EnemyState.Patrol || State == EnemyState.Chase || State == EnemyState.Retreat;
+            _gait.Blend(dt, _stage == Stage.None && movingState);
             var stance = Stance(profile);
             if (_stage != Stage.None && _controller != null && _controller.Behavior != null)
                 _basePose = AttackPose(profile, stance);
@@ -254,7 +275,8 @@ namespace SilentBlade.Enemies
             pose.HeadAngle += recoil * 9f;
             pose.BodyAngle += recoil * 4f;
             pose.BodyOffset.x -= recoil * 0.036f;
-            Present(pose, flash);
+            EnemyPosePolish.Apply(ref pose, profile, _attacks, State, _breath, _stride, _motion, recoil);
+            Present(pose, flash, _stage == Stage.None && _gait.Weight > 0, recoil);
             _phaseFlash = Mathf.Max(0f, _phaseFlash - dt);
         }
 
@@ -300,9 +322,7 @@ namespace SilentBlade.Enemies
             if (Dual(profile))
                 return DualDaggerPoses.Attack(_attacks, _entry, stance, IsCounterattack, profile.thrustReach);
             // The runner alone decides phase transitions. Only interpolate within the observed phase.
-            var attack = _controller.Behavior.BasicAttack;
-            if (attack == null) return stance;
-            float elapsed = Mathf.Max(0f, (float)(Time.timeAsDouble - _stageStart));
+            float progress = _attacks.StageProgress;
             if (_stage == Stage.Windup)
             {
                 var ready = new Pose
@@ -311,7 +331,7 @@ namespace SilentBlade.Enemies
                     BodyAngle = 5f, HeadAngle = -8f,
                     ArmFront = IsCounterattack ? -9f : -21f, Primary = IsCounterattack ? 18f : 8f
                 };
-                float t = Mathf.Clamp01(elapsed / attack.WindupSeconds);
+                float t = progress;
                 var draw = Pose.Blend(_entry, ready, Mathf.SmoothStep(0f, 1f, t * 1.35f));
                 // Begin accelerating out of the held pose just before the phase boundary.
                 return Pose.Blend(draw, Thrust(profile, 0f), 0.42f * Mathf.SmoothStep(0f, 1f, (t - 0.8f) * 5f));
@@ -319,10 +339,10 @@ namespace SilentBlade.Enemies
             if (_stage == Stage.Active)
             {
                 // Contact can occur on the first Active tick. Extend immediately, then follow through.
-                float follow = Mathf.Sin(Mathf.PI * Mathf.Clamp01(elapsed / attack.ActiveSeconds));
+                float follow = Mathf.Sin(Mathf.PI * progress);
                 return Thrust(profile, follow);
             }
-            return Pose.Blend(_entry, stance, Mathf.SmoothStep(0f, 1f, elapsed / attack.RecoverySeconds));
+            return Pose.Blend(_entry, stance, Mathf.SmoothStep(0f, 1f, progress));
         }
 
         private static Pose Thrust(EnemyVisualProfile p, float follow) => new Pose
@@ -333,28 +353,38 @@ namespace SilentBlade.Enemies
         };
 
         // Evaluate the lower end of the sole segment in rig space without reading last frame's transforms.
-        private static float SoleY(EnemyVisualProfile.Part shin, Vector3 sole, float angle, float lift, float tilt)
+        private static float SoleY(EnemyVisualProfile.Part shin, Vector3 sole, float angle, float lift, float tilt, Vector2 offset)
         {
             float radians = (angle + shin.restAngle) * Mathf.Deg2Rad + tilt;
             float sin = Mathf.Sin(radians);
-            return shin.offset.x * Mathf.Sin(tilt) + (shin.offset.y + lift) * Mathf.Cos(tilt)
+            return (shin.offset.x + offset.x) * Mathf.Sin(tilt) + (shin.offset.y + offset.y + lift) * Mathf.Cos(tilt)
                 + Mathf.Min(sole.x * sin, sole.y * sin) + sole.z * Mathf.Cos(radians);
         }
 
-        private void Present(Pose pose, float flash)
+        private float FloorOffset(EnemyVisualProfile profile)
+        {
+            if (!_ground || profile.groundSnapLimit <= 0) return 0;
+            float offset = _ground.bounds.max.y - transform.position.y;
+            return Mathf.Abs(offset) <= profile.groundSnapLimit ? offset : 0;
+        }
+
+        private Pose UnsnappedPose()
+        {
+            var pose = Current;
+            if (_appearance && _appearance.Profile) pose.RootOffset.y -= FloorOffset(_appearance.Profile);
+            return pose;
+        }
+
+        private void Present(Pose pose, float flash, bool locomotion = false, float recoil = 0)
         {
             var p = _appearance.Profile;
             float localHeight = pose.RootOffset.y;
-            if (_ground != null && p.groundSnapLimit > 0f)
-            {
-                float offset = _ground.bounds.max.y - transform.position.y;
-                if (Mathf.Abs(offset) <= p.groundSnapLimit) pose.RootOffset.y += offset;
-            }
+            pose.RootOffset.y += FloorOffset(p);
             if (p.frontSole.z < 0f && p.backSole.z < 0f && pose.RootAngle > -75f)
             {
                 float tilt = (pose.BodyAngle + p.body.restAngle + pose.RootAngle) * Mathf.Deg2Rad;
-                float low = Mathf.Min(SoleY(p.shinFront, p.frontSole, pose.ShinFront, pose.LiftFront, tilt),
-                    SoleY(p.shinBack, p.backSole, pose.ShinBack, pose.LiftBack, tilt));
+                float low = Mathf.Min(SoleY(p.shinFront, p.frontSole, pose.ShinFront, pose.LiftFront, tilt, pose.FrontLegOffset),
+                    SoleY(p.shinBack, p.backSole, pose.ShinBack, pose.LiftBack, tilt, pose.BackLegOffset));
                 Vector2 hip = p.body.offset + pose.BodyOffset;
                 float root = pose.RootAngle * Mathf.Deg2Rad;
                 float contact = low + hip.x * Mathf.Sin(root) + hip.y * Mathf.Cos(root);
@@ -367,7 +397,9 @@ namespace SilentBlade.Enemies
                 else if (!_dying) pose.BodyOffset.y += Mathf.Max(0f, -contact - 0.004f);
                 else pose.RootOffset.y += Mathf.Max(0f, -contact - p.fallenHeight * (-pose.RootAngle / 90f));
             }
-            if (p.UsesSharedGrip) AlignGrip(ref pose, p);
+            if (locomotion && p.locomotion != null && p.locomotion.enabled)
+                _gait.Solve(ref pose, p, transform.position.x, recoil);
+            if (p.UsesSharedGrip) AlignGrip(ref pose, p, locomotion);
             bool cursed = CursedKing(p);
             bool transit = cursed && !_dying && _stage == Stage.Reposition;
             float displacement = 0f;
@@ -408,7 +440,7 @@ namespace SilentBlade.Enemies
 
         // Intersect the shaft line with the arc reachable by the rear hand in body space.
         // The forward intersection keeps the arm rigid and lets its grip slide along the shaft.
-        private static void AlignGrip(ref Pose pose, EnemyVisualProfile p)
+        private static void AlignGrip(ref Pose pose, EnemyVisualProfile p, bool locomotion)
         {
             float front = p.armFront.restAngle + pose.ArmFront;
             Vector2 grip = p.armFront.offset + (Vector2)(Quaternion.Euler(0f, 0f, front) *
@@ -427,7 +459,9 @@ namespace SilentBlade.Enemies
             float radius = p.handBack.magnitude;
             if (radius < 0.0001f) return;
             float reach = Mathf.Sqrt(Mathf.Max(0f, radius * radius - delta.sqrMagnitude + along * along));
-            Vector2 arm = delta + axis * (reach - along);
+            float spacing = locomotion ? Mathf.Clamp(reach - along, .08f, 1.05f) : reach - along;
+            Vector2 arm = delta + axis * spacing;
+            if (locomotion) pose.BackShoulder = arm - arm.normalized * radius;
             pose.ArmBack = Mathf.DeltaAngle(p.armBack.restAngle, Vector2.SignedAngle(p.handBack, arm));
         }
 
@@ -442,11 +476,11 @@ namespace SilentBlade.Enemies
             Rotate(rig.Body, profile.body, pose.BodyAngle);
             Rotate(rig.Head, profile.head, pose.HeadAngle);
             Rotate(rig.ArmFront, profile.armFront, pose.ArmFront);
-            if (profile.UsesSharedGrip && profile.gripSpacing > 0f)
+            if (profile.UsesSharedGrip)
                 rig.ArmBack.localPosition = profile.armBack.offset + pose.BackShoulder;
             Rotate(rig.ArmBack, profile.armBack, pose.ArmBack);
-            rig.ShinFront.localPosition = profile.shinFront.offset + Vector2.up * pose.LiftFront;
-            rig.ShinBack.localPosition = profile.shinBack.offset + Vector2.up * pose.LiftBack;
+            rig.ShinFront.localPosition = profile.shinFront.offset + Vector2.up * pose.LiftFront + pose.FrontLegOffset;
+            rig.ShinBack.localPosition = profile.shinBack.offset + Vector2.up * pose.LiftBack + pose.BackLegOffset;
             Rotate(rig.ShinFront, profile.shinFront, pose.ShinFront);
             Rotate(rig.ShinBack, profile.shinBack, pose.ShinBack);
             Rotate(rig.Primary, profile.primaryEquipment, pose.Primary);

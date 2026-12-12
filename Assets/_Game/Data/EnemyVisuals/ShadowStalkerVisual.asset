@@ -73,3 +73,34 @@ MonoBehaviour:
   groundSnapLimit: 0.12
   frontSole: {x: -0.0966667, y: 0.1033333, z: -0.4833333}
   backSole: {x: -0.07, y: 0.1366667, z: -0.47}
+  vfx:
+    streak: {fileID: 21300000, guid: c6a7c9e4e71f44309ecfafa0e8c744db, type: 3}
+    spark: {fileID: 21300000, guid: 4da4960532c7400bb076fe7ce4f0417c, type: 3}
+    halo: {fileID: 21300000, guid: 307d0a073c224d278261c2e63f0b1a91, type: 3}
+    flame: {fileID: 21300000, guid: a118864b23924cbcac1fd0ee7b11c9ff, type: 3}
+    primaryTrail: 1
+    secondaryTrail: 1
+    shieldSparks: 0
+    bossAura: 0
+    shadowDash: 0
+    flightStyle: 0
+    accent: {r: 0.66, g: 0.66, b: 1, a: 1}
+    alternate: {r: 0.87, g: 0.76, b: 1, a: 1}
+    trailWidth: 0.083
+    trailSegments: 5
+    burstCapacity: 16
+    motionWeight: 0.8
+    impactWeight: 0.42
+  locomotion:
+    enabled: 1
+    walkCycleDistance: 0.66
+    runCycleDistance: 1.16
+    walkSpeed: 1.75
+    runSpeed: 3.75
+    walkLift: 0.085
+    runLift: 0.18
+    runLean: 8
+    contactDrop: 0.018
+    armInertia: 4.2
+    maxLegCorrection: 0.23
+    walkContact: 0.59

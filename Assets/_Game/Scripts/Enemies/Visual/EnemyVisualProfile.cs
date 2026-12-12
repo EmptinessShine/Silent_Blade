@@ -31,6 +31,8 @@ namespace SilentBlade.Enemies
         }
 
         public string visualId;
+        public EnemyVfxSettings vfx;
+        public EnemyLocomotionSettings locomotion;
         [Tooltip("Unity sorting layer ID (0 = Default)")] public int sortingLayerId;
         [Range(short.MinValue, short.MaxValue)] public int groupOrder = 1;
 
