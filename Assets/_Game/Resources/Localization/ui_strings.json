@@ -86,6 +86,8 @@
     { "key": "ui.result.claimed", "kz": "Сыйақы берілді", "ru": "Получено", "en": "Claimed" },
     { "key": "ui.result.next", "kz": "Келесі жау", "ru": "Следующий", "en": "Next" },
     { "key": "ui.result.retry", "kz": "Қайталау", "ru": "Повтор", "en": "Retry" },
+    { "key": "ui.result.campaign_complete", "kz": "ОРДЕН ЖЕҢІЛДІ", "ru": "ОРДЕН ПОВЕРЖЕН", "en": "THE ORDER HAS FALLEN" },
+    { "key": "ui.result.to_menu", "kz": "Басты мәзір", "ru": "В главное меню", "en": "Main Menu" },
 
     { "key": "arena.1.name", "kz": "Қаңыраған жол", "ru": "Заброшенный тракт", "en": "Forsaken Road" },
     { "key": "arena.2.name", "kz": "Оба бастионы", "ru": "Чумной бастион", "en": "Plague Bastion" },
