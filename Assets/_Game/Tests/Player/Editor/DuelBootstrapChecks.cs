@@ -132,6 +132,12 @@ namespace SilentBlade.Tests.Player
                     player.Tick(0.02f);
                     Require(player.State == PlayerState.Block, "Held Block must guard.");
 
+                    left.SetHeldForTests(true);
+                    Invoke(bridge, "Update");
+                    for (int i = 0; i < 5; i++) player.Tick(0.02f);
+                    Require(player.State == PlayerState.Block, "Walking with the guard up must keep Block.");
+                    left.SetHeldForTests(false);
+
                     block.SetHeldForTests(false);
                     Invoke(bridge, "Update");
                     player.Tick(0.02f);
