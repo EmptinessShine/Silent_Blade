@@ -28,7 +28,7 @@ namespace SilentBlade.Player
         private PlayerCombatant _combatant;
         private Anim _anim;
         private PlayerAttackStage _stage;
-        private float _animTime, _stageTime, _time, _flash, _blockImpact;
+        private float _animTime, _stageTime, _strikeTime, _time, _flash, _blockImpact;
         private bool _initialized;
 
         public Anim Current => _anim;
@@ -44,6 +44,8 @@ namespace SilentBlade.Player
             _controller = GetComponent<PlayerController>();
             _combatant = GetComponent<PlayerCombatant>();
             _appearance.Build();
+            if (Application.isPlaying && _controller != null && GetComponent<HeroStrikeFx>() == null)
+                gameObject.AddComponent<HeroStrikeFx>();
         }
 
         private void OnEnable()
@@ -79,8 +81,14 @@ namespace SilentBlade.Player
             Anim anim = Choose(state, attack);
             if (anim != _anim) { _anim = anim; _animTime = 0f; }
             else _animTime += dt;
-            if (stage != _stage) { _stage = stage; _stageTime = 0f; }
+            if (stage != _stage)
+            {
+                if (_stage == PlayerAttackStage.Windup || stage == PlayerAttackStage.Windup) _strikeTime = 0f;
+                _stage = stage;
+                _stageTime = 0f;
+            }
             else _stageTime += dt;
+            if (_stage != PlayerAttackStage.Windup) _strikeTime += dt;
             _blockImpact = Mathf.Max(0f, _blockImpact - dt);
 
             HeroWardrobe.FrameSet set = _appearance.Frames;
@@ -137,34 +145,39 @@ namespace SilentBlade.Player
                 case Anim.Walk: return Loop(walkFps, count);
                 case Anim.Hurt: return Hold(hurtFps, count);
                 case Anim.Death: return Hold(deathFps, count);
-                case Anim.Block: return _blockImpact > 0f && count > 1 ? 1 : 0;
+                case Anim.Block: return BlockFrame(count);
                 case Anim.Light:
                 case Anim.Heavy: return StrikeFrame(count);
                 default: return Loop(idleFps, count);
             }
         }
 
+        /// <summary>2 frames: guard, hit. 3 frames: raise (briefly), guard, hit.</summary>
+        private int BlockFrame(int count)
+        {
+            if (_blockImpact > 0f && count > 1) return count - 1;
+            if (count >= 3) return _animTime < 0.06f ? 0 : 1;
+            return 0;
+        }
+
         private int Loop(float fps, int count) => (int)(_animTime * fps) % count;
         private int Hold(float fps, int count) => Mathf.Min(count - 1, (int)(_animTime * fps));
 
         /// <summary>
-        /// Strike frames are split over the stages: the first half (guard + raise) plays during the
-        /// windup, the rest but one during the active hit, the last frame during recovery.
+        /// Strike frames are split over the stages: the first half (guard, gather, raise) plays during
+        /// the windup and holds on the raise; from the hit onward the rest plays straight through the
+        /// active and recovery stages and holds on the last frame.
         /// </summary>
         private int StrikeFrame(int count)
         {
             int activeStart = Mathf.Max(1, count / 2);
-            float windupStep = _anim == Anim.Heavy ? 0.11f : 0.06f;
-            int recovery = count - 1;
-            switch (_stage)
+            if (_stage == PlayerAttackStage.Windup)
             {
-                case PlayerAttackStage.Windup:
-                    return Mathf.Min(activeStart - 1, (int)(_stageTime / windupStep));
-                case PlayerAttackStage.Active:
-                    return Mathf.Min(recovery - 1, activeStart + (int)(_stageTime / 0.045f));
-                default:
-                    return recovery;
+                float windupStep = _anim == Anim.Heavy ? 0.085f : 0.04f;
+                return Mathf.Min(activeStart - 1, (int)(_stageTime / windupStep));
             }
+            float followStep = _anim == Anim.Heavy ? 0.07f : 0.05f;
+            return Mathf.Min(count - 1, activeStart + (int)(_strikeTime / followStep));
         }
     }
 }

@@ -23,10 +23,13 @@ namespace SilentBlade.Player
         public sealed class Clip
         {
             public Sprite[] frames = new Sprite[0];
+            [Tooltip("Per frame: only the fists holding the sword / shield, drawn over them so the fingers close round the grip.")]
+            public Sprite[] fists = new Sprite[0];
             public Vector4[] weapon = new Vector4[0];
             public Vector4[] shield = new Vector4[0];
 
             public int Length => frames != null ? frames.Length : 0;
+            public Sprite Fists(int i) => fists != null && i < fists.Length ? fists[i] : null;
             public Vector4 Weapon(int i) => weapon != null && i < weapon.Length ? weapon[i] : Vector4.zero;
             public Vector4 Shield(int i) => shield != null && i < shield.Length ? shield[i] : Vector4.zero;
         }

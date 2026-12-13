@@ -13,16 +13,18 @@ namespace SilentBlade.Player
     [DisallowMultipleComponent]
     public sealed class HeroAppearance : MonoBehaviour
     {
-        private const int BehindBody = 0, Body = 2, OverBody = 4;
+        private const int BehindBody = 0, Body = 2, OverBody = 4, Fists = 6;
 
         [SerializeField] private HeroWardrobe wardrobe;
         [Tooltip("Parent of the hero sprites. Defaults to a child named \"Visual\" (flipped by PlayerMotor2D).")]
         [SerializeField] private Transform visualRoot;
         [SerializeField] private int baseSortingOrder = 10;
+        [Tooltip("Uniform scale of the drawn hero. The idle frame is ~1.63 units tall; 1.18 makes him ~1.92, the height of the regular enemies (~1.9; bosses ~2.1).")]
+        [SerializeField, Min(0.1f)] private float heroScale = 1.18f;
         [Tooltip("Dress from SaveManager's Forge levels and follow its changes.")]
         [SerializeField] private bool followSaveData = true;
 
-        private SpriteRenderer _body, _weapon, _shield;
+        private SpriteRenderer _body, _weapon, _shield, _fists;
         private Color _tint = Color.white;
         private float _strike;
         private bool _subscribed;
@@ -75,9 +77,9 @@ namespace SilentBlade.Player
 
         public void ApplyFromSave()
         {
-            SaveData data = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
-            if (data == null) return;
-            Apply(data.armorLevel, data.bladeLevel, data.blightLevel);
+            SaveManager save = SaveManager.Instance;
+            if (save == null || save.Data == null) return;
+            Apply(save.GetEquippedLevel("armor"), save.GetEquippedLevel("blade"), save.Data.blightLevel);
         }
 
         /// <summary>Dresses the hero for the given Forge levels (clamped to the wardrobe's tiers).</summary>
@@ -115,11 +117,13 @@ namespace SilentBlade.Player
             if (clip == null || clip.Length == 0)
             {
                 _body.sprite = null;
+                _fists.sprite = null;
                 _weapon.enabled = _shield.enabled = false;
                 return;
             }
             index = Mathf.Clamp(index, 0, clip.Length - 1);
             _body.sprite = clip.frames[index];
+            _fists.sprite = clip.Fists(index);
             Place(_weapon, clip.Weapon(index));
             Place(_shield, clip.Shield(index));
         }
@@ -155,6 +159,7 @@ namespace SilentBlade.Player
         {
             if (!IsBuilt) return;
             _body.color = _tint;
+            _fists.color = _tint;
             _shield.color = _tint;
             Color strike = wardrobe != null ? wardrobe.darkStrikeTint : new Color(1f, 0.55f, 0.3f);
             _weapon.color = Color.Lerp(Color.white, strike, _strike) * _tint;
@@ -173,9 +178,11 @@ namespace SilentBlade.Player
 
             HidePlaceholders();
             Root = NewNode("Hero", visualRoot);
+            Root.localScale = new Vector3(heroScale, heroScale, 1f);
             _body = AddRenderer(NewNode("Body", Root), Body);
             _weapon = AddRenderer(NewNode("Weapon", Root), OverBody);
             _shield = AddRenderer(NewNode("Shield", Root), OverBody + 1);
+            _fists = AddRenderer(NewNode("Fists", Root), Fists);
         }
 
         private void HidePlaceholders()

@@ -22,6 +22,11 @@ MonoBehaviour:
         - {fileID: 21300000, guid: 1574da5b7bd94af4b4b266b66b488a98, type: 3}
         - {fileID: 21300000, guid: 1410b0fe76c04b9986806ac0c9b7bb35, type: 3}
         - {fileID: 21300000, guid: 0e70cc49cc5049d0b0f4dcec43e46f0f, type: 3}
+        fists:
+        - {fileID: 21300000, guid: a5ce5d383ccf4c5c864494c7746c5ea6, type: 3}
+        - {fileID: 21300000, guid: 3889329502d6456da0777c963f926373, type: 3}
+        - {fileID: 21300000, guid: b9e50aacc4174c82bf51ade376389566, type: 3}
+        - {fileID: 21300000, guid: 2212e9bedbbf45cd956ef36074a3fcc3, type: 3}
         weapon:
         - {x: -0.2267, y: 0.7633, z: -50, w: 1}
         - {x: -0.2100, y: 0.8167, z: -50, w: 1}
@@ -40,6 +45,13 @@ MonoBehaviour:
         - {fileID: 21300000, guid: 7e4d122e5aee48edba728014fe6d4bc1, type: 3}
         - {fileID: 21300000, guid: e3693fb9392b4b4fb0967e5fefd7454a, type: 3}
         - {fileID: 21300000, guid: 8181b0cfb5b347699b2f3ad73df45edb, type: 3}
+        fists:
+        - {fileID: 21300000, guid: 87bec9bf12a8460eb1a2889775f96868, type: 3}
+        - {fileID: 21300000, guid: a70e7e66c12c4b9596102e25c958a32c, type: 3}
+        - {fileID: 21300000, guid: a61153f221ed4e6593a113b4a60a3cd9, type: 3}
+        - {fileID: 21300000, guid: d2a603512bf847088edc45fbd7cede79, type: 3}
+        - {fileID: 21300000, guid: 9d05cd99fcac4b71b6d852a7be8bae27, type: 3}
+        - {fileID: 21300000, guid: b665d0b508e74015ad1f917f16f02bd9, type: 3}
         weapon:
         - {x: -0.2333, y: 0.7633, z: -50, w: 1}
         - {x: -0.1867, y: 0.7533, z: -48, w: 1}
@@ -61,6 +73,12 @@ MonoBehaviour:
         - {fileID: 21300000, guid: b413961954fd46fc808da4c114961568, type: 3}
         - {fileID: 21300000, guid: 6bfaed91ddb6408da6c191b38733d3e7, type: 3}
         - {fileID: 21300000, guid: dba1d3e542844c849ffcb23f2f7c6f4a, type: 3}
+        fists:
+        - {fileID: 21300000, guid: b24b868c9276408fa24e13e04c1782b2, type: 3}
+        - {fileID: 21300000, guid: c8e38c965010485ba795963da2c35cf0, type: 3}
+        - {fileID: 21300000, guid: 71a0c6aa54b040b78ae086e08ee6322e, type: 3}
+        - {fileID: 21300000, guid: 507abf30f34c44ebbe1484c98a30bd10, type: 3}
+        - {fileID: 21300000, guid: 4d1f10d99da441d6aad09e64df509291, type: 3}
         weapon:
         - {x: -0.2433, y: 0.7833, z: -50, w: 1}
         - {x: -0.2833, y: 1.5667, z: 60, w: 1}
@@ -81,6 +99,13 @@ MonoBehaviour:
         - {fileID: 21300000, guid: e41d7c65940c4649921333bfb080e99d, type: 3}
         - {fileID: 21300000, guid: 7a4f8a7ebbf24a788e6252c79b0f4148, type: 3}
         - {fileID: 21300000, guid: 8d7d37d2717648af833ef4dfe10a1998, type: 3}
+        fists:
+        - {fileID: 21300000, guid: e24e446cff824870bc385bdd9f1a25ed, type: 3}
+        - {fileID: 21300000, guid: 0f0541d86d8a49bf891cfcfd44477961, type: 3}
+        - {fileID: 21300000, guid: c9f425bc8c9346ce90d52a4f9d5e6263, type: 3}
+        - {fileID: 21300000, guid: fa9c9e7a7d7d4436a15bdc3173d63273, type: 3}
+        - {fileID: 21300000, guid: 8a61a1e8fa5e4dc6a9e3627e4912df85, type: 3}
+        - {fileID: 21300000, guid: ad5258c9351d4d61ad29dc9be645c427, type: 3}
         weapon:
         - {x: 0.0167, y: 0.9167, z: -40, w: 1}
         - {x: -0.0833, y: 1.7267, z: 120, w: -1}
@@ -99,6 +124,9 @@ MonoBehaviour:
         frames:
         - {fileID: 21300000, guid: d4a9cbb4346b45cea831522eb35fda08, type: 3}
         - {fileID: 21300000, guid: c7fe9a4d3acc48acb7d2109c9c4ce3c6, type: 3}
+        fists:
+        - {fileID: 21300000, guid: 02d14287498248a2ba2cc89bc0b46d79, type: 3}
+        - {fileID: 21300000, guid: 86902d97310d425f9d10d691ff633171, type: 3}
         weapon:
         - {x: -0.2333, y: 0.7667, z: -70, w: 1}
         - {x: -0.1667, y: 0.7667, z: -70, w: 1}
@@ -109,6 +137,9 @@ MonoBehaviour:
         frames:
         - {fileID: 21300000, guid: b632321fc96a48d49be5107c1873739f, type: 3}
         - {fileID: 21300000, guid: 14e4d86448d842eead531780c3cb1f80, type: 3}
+        fists:
+        - {fileID: 21300000, guid: 5f824199c4c840d9a6f580c3381abfb7, type: 3}
+        - {fileID: 21300000, guid: 68d81b53af984f3eb7faa225704fe6cf, type: 3}
         weapon:
         - {x: -0.4167, y: 0.8000, z: 10, w: 1}
         - {x: -0.2167, y: 0.8167, z: -45, w: 1}
@@ -122,6 +153,12 @@ MonoBehaviour:
         - {fileID: 21300000, guid: 3c21e39821814ae0ae7394ef031be917, type: 3}
         - {fileID: 21300000, guid: 4d5e8e461ee04e57bcb3c84b72656f82, type: 3}
         - {fileID: 21300000, guid: 3713bf42306644f3acf2b4d1faf48483, type: 3}
+        fists:
+        - {fileID: 21300000, guid: bd68cf1d44da4c57bb4412e4fef6bd7c, type: 3}
+        - {fileID: 21300000, guid: 6ca023fe1c834f96a3b11dd611b4faf9, type: 3}
+        - {fileID: 21300000, guid: 4596f0ffc3be437aa467194fd05418e7, type: 3}
+        - {fileID: 21300000, guid: b2acc3cbc3164ceda035bc9d43e5bf20, type: 3}
+        - {fileID: 21300000, guid: cabc63d701ed47e6a819cec85a123212, type: 3}
         weapon:
         - {x: -0.2833, y: 0.8167, z: 30, w: 1}
         - {x: -0.4833, y: 0.5833, z: 60, w: 1}
@@ -138,93 +175,458 @@ MonoBehaviour:
     shield: {fileID: 21300000, guid: 33709213a2154e3aa63063209470b701, type: 3}
     frames:
       idle:
-        frames: []
-        weapon: []
-        shield: []
+        frames:
+        - {fileID: 21300000, guid: f748fa1753b94805817e00fe5a4f36fb, type: 3}
+        - {fileID: 21300000, guid: 389e9fe0d7b24a8188c1b9151a7d1766, type: 3}
+        - {fileID: 21300000, guid: 253157fd656e428bbfafbe1829d10a09, type: 3}
+        - {fileID: 21300000, guid: bd5fa617b6734964ac91f0ff70ac8947, type: 3}
+        - {fileID: 21300000, guid: e8ab2df9d32f4b0ca2d8873064e77496, type: 3}
+        - {fileID: 21300000, guid: e836be8353184131b4f7e43a236a2e16, type: 3}
+        fists:
+        - {fileID: 21300000, guid: 9836d61d8d574014ba76bdb8330ac910, type: 3}
+        - {fileID: 21300000, guid: 0f49ad5ff69a488c9d4f26d99aa21d0e, type: 3}
+        - {fileID: 21300000, guid: 8cba3cb72e064581a1a2453747a81298, type: 3}
+        - {fileID: 21300000, guid: 4445e374086c4a69b167123eb5a17b19, type: 3}
+        - {fileID: 21300000, guid: 47225c64cd1147a38eece5c7971178af, type: 3}
+        - {fileID: 21300000, guid: 7b1ea82f9a50427f9a7fd4c1aeb2997e, type: 3}
+        weapon:
+        - {x: -0.2667, y: 0.7833, z: -50, w: 1}
+        - {x: -0.2667, y: 0.8000, z: -50, w: 1}
+        - {x: -0.2667, y: 0.8000, z: -50, w: 1}
+        - {x: -0.2667, y: 0.7667, z: -50, w: 1}
+        - {x: -0.2667, y: 0.7667, z: -50, w: 1}
+        - {x: -0.2667, y: 0.8000, z: -50, w: 1}
+        shield:
+        - {x: 0.4167, y: 0.7833, z: 0, w: -1}
+        - {x: 0.4167, y: 0.8000, z: 0, w: -1}
+        - {x: 0.4167, y: 0.8333, z: 0, w: -1}
+        - {x: 0.4167, y: 0.7667, z: 0, w: -1}
+        - {x: 0.4167, y: 0.7667, z: 0, w: -1}
+        - {x: 0.4167, y: 0.7833, z: 0, w: -1}
       walk:
-        frames: []
-        weapon: []
-        shield: []
+        frames:
+        - {fileID: 21300000, guid: 2826a7091e414437bf05aeb30cdb1f33, type: 3}
+        - {fileID: 21300000, guid: e4005de47719481b818dafbe7387e53e, type: 3}
+        - {fileID: 21300000, guid: bf9dedf815404363a03dc6875367fe54, type: 3}
+        - {fileID: 21300000, guid: bfe728fabcc44f21b39a319ff55ffcfa, type: 3}
+        - {fileID: 21300000, guid: 533e9407bd6d4f30b92c4814b5fc8b9d, type: 3}
+        - {fileID: 21300000, guid: d2a7ae7958094bd48e43de16f8f0b6c0, type: 3}
+        - {fileID: 21300000, guid: 76c217cb1d2d4337bc72567baad8c04c, type: 3}
+        - {fileID: 21300000, guid: c6ca25a3cdaa473da137340a08d38e44, type: 3}
+        fists:
+        - {fileID: 21300000, guid: 675f9f2d405c4a86955e0e28734d1afd, type: 3}
+        - {fileID: 21300000, guid: 05dc95df2af0494ba32688485872441d, type: 3}
+        - {fileID: 21300000, guid: fca2a9347fac4b1aa98c7aa8fcf71963, type: 3}
+        - {fileID: 21300000, guid: 2b101e20b1c7482d96e0e25bb7cc8f92, type: 3}
+        - {fileID: 21300000, guid: ce1e4c50861848e086d5ddd278480ad0, type: 3}
+        - {fileID: 21300000, guid: dce93e3def774a23a4e3cf8ccb20dc8b, type: 3}
+        - {fileID: 21300000, guid: ff6a0c288c52446e882c3a7b67fb2dd6, type: 3}
+        - {fileID: 21300000, guid: 3189a97cc5844cc393eb2d2aedad1ce4, type: 3}
+        weapon:
+        - {x: -0.2500, y: 0.8000, z: -50, w: 1}
+        - {x: -0.2833, y: 0.7167, z: -48, w: 1}
+        - {x: -0.2667, y: 0.7833, z: -50, w: 1}
+        - {x: -0.2833, y: 0.8500, z: -52, w: 1}
+        - {x: -0.3000, y: 0.8000, z: -50, w: 1}
+        - {x: -0.2833, y: 0.7000, z: -48, w: 1}
+        - {x: -0.2500, y: 0.8000, z: -50, w: 1}
+        - {x: -0.2833, y: 0.8500, z: -52, w: 1}
+        shield:
+        - {x: 0.4000, y: 0.7833, z: 0, w: -1}
+        - {x: 0.4000, y: 0.7167, z: 0, w: -1}
+        - {x: 0.3833, y: 0.7833, z: 0, w: -1}
+        - {x: 0.4000, y: 0.8667, z: 0, w: -1}
+        - {x: 0.4167, y: 0.8000, z: 0, w: -1}
+        - {x: 0.4000, y: 0.7500, z: 0, w: -1}
+        - {x: 0.3833, y: 0.7833, z: 0, w: -1}
+        - {x: 0.4000, y: 0.8667, z: 0, w: -1}
       light:
-        frames: []
-        weapon: []
-        shield: []
+        frames:
+        - {fileID: 21300000, guid: 4c5f8c55f1e04222bb82e7658437064d, type: 3}
+        - {fileID: 21300000, guid: 5209f26c4d654090bbc808fcc0950b4b, type: 3}
+        - {fileID: 21300000, guid: 6b545701799a4786a91738dc1cd6ea8a, type: 3}
+        - {fileID: 21300000, guid: d53121956978440da6d1e904ee905fae, type: 3}
+        - {fileID: 21300000, guid: 434d853e58eb4c12a25784692887dc3e, type: 3}
+        - {fileID: 21300000, guid: 817feb456fb2467eaa3d6360e7a38374, type: 3}
+        - {fileID: 21300000, guid: d60f4eb2db874b2cb0a9d84397dbdcc4, type: 3}
+        fists:
+        - {fileID: 21300000, guid: cc6f13bd58014c0db7ab8c7c49fa2186, type: 3}
+        - {fileID: 21300000, guid: 40cddf51a6854156bd3376a8a76db5f6, type: 3}
+        - {fileID: 21300000, guid: a1046d191cac4bf7ae6bc874cf40eb02, type: 3}
+        - {fileID: 21300000, guid: 70efa337d71b4a1089fdbc37a424332b, type: 3}
+        - {fileID: 21300000, guid: 26e9a53af8734f8fa35d81ec21cb3b86, type: 3}
+        - {fileID: 21300000, guid: d559c6f4ac8a4c86bd278f9c4b1df96b, type: 3}
+        - {fileID: 21300000, guid: 88dc4c8d9b8a4c00840dba8002412559, type: 3}
+        weapon:
+        - {x: -0.2667, y: 0.7833, z: -50, w: 1}
+        - {x: -0.5000, y: 0.8667, z: 30, w: 1}
+        - {x: -0.3500, y: 1.5833, z: 60, w: 1}
+        - {x: 0.4667, y: 0.8500, z: -110, w: 1}
+        - {x: 0.4833, y: 0.7500, z: -140, w: 1}
+        - {x: -0.3333, y: 0.8667, z: -40, w: 1}
+        - {x: -0.2667, y: 0.8000, z: -50, w: 1}
+        shield:
+        - {x: 0.4167, y: 0.7833, z: 0, w: -1}
+        - {x: 0.1167, y: 0.9833, z: 0, w: -1}
+        - {x: 0.1167, y: 1.1333, z: 0, w: -1}
+        - {x: 0.2000, y: 1.1000, z: 0, w: -1}
+        - {x: 0.2000, y: 1.1000, z: 0, w: -1}
+        - {x: 0.2667, y: 0.9500, z: 0, w: -1}
+        - {x: 0.4167, y: 0.7833, z: 0, w: -1}
       heavy:
-        frames: []
-        weapon: []
-        shield: []
+        frames:
+        - {fileID: 21300000, guid: 480b99933ea04b09b2f0d94e98d445ed, type: 3}
+        - {fileID: 21300000, guid: 7a1e3732481e4184a725d848f8a7c4b2, type: 3}
+        - {fileID: 21300000, guid: b44083f3f98f4f79892984ea0951b7f1, type: 3}
+        - {fileID: 21300000, guid: bce9a6160b384c9d9bb46077294da545, type: 3}
+        - {fileID: 21300000, guid: 016e1e1197b549c39f8625bae354b154, type: 3}
+        - {fileID: 21300000, guid: 8ed6bb88a74a4b6bbbc341e2ef34c80e, type: 3}
+        - {fileID: 21300000, guid: b460d66ae1754c1dad86161eb96f2e94, type: 3}
+        - {fileID: 21300000, guid: 0a56bef371e14cf490d5d803cc77add8, type: 3}
+        fists:
+        - {fileID: 21300000, guid: 07f0b4e25a4d41cca4fec9a59ee66606, type: 3}
+        - {fileID: 21300000, guid: 54d33140a9c94171981f6dbd14081039, type: 3}
+        - {fileID: 21300000, guid: 5c253114ef9648209d7ed2711d4d323f, type: 3}
+        - {fileID: 21300000, guid: 1d50c3b47c00472a820561ac3bb27ddd, type: 3}
+        - {fileID: 21300000, guid: bbfb007869064ca3a7e78ae70c708cbe, type: 3}
+        - {fileID: 21300000, guid: 9aff772aa07e4bbdaccad11044125aa9, type: 3}
+        - {fileID: 21300000, guid: 720a9ec0f3fd4879844b6ce2a1dadf61, type: 3}
+        - {fileID: 21300000, guid: ff52bf62df464d2bb87ec0f713ad1539, type: 3}
+        weapon:
+        - {x: -0.2667, y: 0.7833, z: -40, w: 1}
+        - {x: 0.2667, y: 0.7667, z: -30, w: 1}
+        - {x: 0.3333, y: 1.4000, z: 20, w: 1}
+        - {x: -0.1000, y: 1.7333, z: 120, w: -1}
+        - {x: 0.0833, y: 1.7833, z: 125, w: -1}
+        - {x: 0.4667, y: 1.3333, z: -70, w: 1}
+        - {x: 0.3333, y: 0.6500, z: -125, w: 1}
+        - {x: -0.3333, y: 0.7833, z: -45, w: 1}
+        shield:
+        - {x: 0.4167, y: 0.7833, z: 0, w: -1}
+        - {x: -0.2000, y: 0.9333, z: 0, w: -1}
+        - {x: -0.2000, y: 1.0000, z: 0, w: -1}
+        - {x: -0.2000, y: 1.0000, z: 0, w: -1}
+        - {x: -0.2000, y: 1.0000, z: 0, w: -1}
+        - {x: -0.2000, y: 0.9333, z: 0, w: -1}
+        - {x: -0.1667, y: 0.8333, z: 0, w: -1}
+        - {x: 0.4167, y: 0.7833, z: 0, w: -1}
       block:
-        frames: []
-        weapon: []
-        shield: []
+        frames:
+        - {fileID: 21300000, guid: f7a7d2e579ac4b3aae8252b257c6cf36, type: 3}
+        - {fileID: 21300000, guid: 836a74c03dc9437eb66749cd76ae736a, type: 3}
+        - {fileID: 21300000, guid: 8418b5e5417c4bbd9f8f2d9cb849cfcc, type: 3}
+        fists:
+        - {fileID: 21300000, guid: 0caee8a8900e4997b19ed1d6a85517e0, type: 3}
+        - {fileID: 21300000, guid: b36fc5ed9da847a1b293368321203a65, type: 3}
+        - {fileID: 21300000, guid: ff36a8ea39ac4c4b99be6eeb97b5ff2f, type: 3}
+        weapon:
+        - {x: -0.2167, y: 0.7833, z: -70, w: 1}
+        - {x: -0.2000, y: 0.7500, z: -70, w: 1}
+        - {x: -0.2000, y: 0.7500, z: -70, w: 1}
+        shield:
+        - {x: 0.2333, y: 1.1000, z: 0, w: 1}
+        - {x: 0.2833, y: 1.2333, z: 0, w: 1}
+        - {x: 0.2500, y: 1.3333, z: 8, w: 1}
       hurt:
-        frames: []
-        weapon: []
-        shield: []
+        frames:
+        - {fileID: 21300000, guid: 52488674882b4623b778e47a48929378, type: 3}
+        - {fileID: 21300000, guid: dcc2c058d11a4c6c8d499da3f450548d, type: 3}
+        - {fileID: 21300000, guid: 0644f00cea594c89ab4e44d3d4fd93fd, type: 3}
+        - {fileID: 21300000, guid: fa32623255904130b2f3a1e27a0876cd, type: 3}
+        fists:
+        - {fileID: 21300000, guid: d785212ebf134a4596d7be313289c9af, type: 3}
+        - {fileID: 21300000, guid: d78a275278b044acbe5d697448909818, type: 3}
+        - {fileID: 21300000, guid: 97abcf73318e4a8ea31b1d9b17256784, type: 3}
+        - {fileID: 21300000, guid: dde04448e06c4b2a945589bcd85b2716, type: 3}
+        weapon:
+        - {x: -0.1000, y: 0.9500, z: -20, w: 1}
+        - {x: -0.3500, y: 0.9000, z: 10, w: 1}
+        - {x: -0.3667, y: 0.8000, z: -30, w: 1}
+        - {x: -0.2500, y: 0.8000, z: -45, w: 1}
+        shield:
+        - {x: 0.4333, y: 1.0500, z: -10, w: -1}
+        - {x: 0.4667, y: 1.1500, z: -15, w: -1}
+        - {x: 0.4500, y: 0.7667, z: 0, w: -1}
+        - {x: 0.4167, y: 0.7833, z: 0, w: -1}
       death:
-        frames: []
-        weapon: []
-        shield: []
+        frames:
+        - {fileID: 21300000, guid: 0720122581f5436f87b0d024871f0439, type: 3}
+        - {fileID: 21300000, guid: f65ffeb0a0a047109c099f9ac187a319, type: 3}
+        - {fileID: 21300000, guid: da6f10519bf244b4bd0cc5d0cc093229, type: 3}
+        - {fileID: 21300000, guid: 7f6f654cdea64a5b8dd93bf280e4409d, type: 3}
+        - {fileID: 21300000, guid: 9427fef276be4d7c8897b71ef4de4169, type: 3}
+        - {fileID: 21300000, guid: 22cb43c5ad954763acf15c8c8e29dd57, type: 3}
+        - {fileID: 21300000, guid: be59cc5ed3244da5aaa0b2a0de28b80b, type: 3}
+        fists:
+        - {fileID: 21300000, guid: fdd332fbde704d0ba89cb5647b29f828, type: 3}
+        - {fileID: 21300000, guid: 8fa6b9cb52744ee491f7b01865d8c3aa, type: 3}
+        - {fileID: 21300000, guid: 0d2683b0c8cd41e3bbafb62660eff23d, type: 3}
+        - {fileID: 21300000, guid: 5f31037a08034acca7c9745f7809e92f, type: 3}
+        - {fileID: 21300000, guid: ff3f77d83bba40f19758c7452bb72b36, type: 3}
+        - {fileID: 21300000, guid: c1013e11d93344a0a151b67c6093223b, type: 3}
+        - {fileID: 21300000, guid: aca6b82f6b5a4246aab632890dcdc2e0, type: 3}
+        weapon:
+        - {x: -0.2667, y: 0.8000, z: 20, w: 1}
+        - {x: -0.3500, y: 0.6500, z: 40, w: 1}
+        - {x: -0.3500, y: 0.4667, z: 80, w: 1}
+        - {x: -0.2167, y: 0.0833, z: 95, w: 1}
+        - {x: -0.3333, y: 0.0667, z: 95, w: 1}
+        - {x: -0.3000, y: 0.0667, z: -90, w: 1}
+        - {x: -0.0667, y: 0.0667, z: -90, w: 1}
+        shield:
+        - {x: 0.5000, y: 0.9500, z: -15, w: -1}
+        - {x: 0.4833, y: 0.8667, z: -25, w: -1}
+        - {x: 0.4833, y: 0.5667, z: -35, w: -1}
+        - {x: 0.3333, y: 0.4333, z: -40, w: -1}
+        - {x: 0.4667, y: 0.6833, z: -40, w: -1}
+        - {x: 0.5333, y: 0.1333, z: -90, w: -1}
+        - {x: 0.4000, y: 0.1333, z: -90, w: -1}
   - id: order_knight
     shield: {fileID: 21300000, guid: 53a5de25c1254fe58dc37cad7b5cb176, type: 3}
     frames:
       idle:
-        frames: []
-        weapon: []
-        shield: []
+        frames:
+        - {fileID: 21300000, guid: 0b0ef9aa4c934620b4d2c21c3feecf6e, type: 3}
+        - {fileID: 21300000, guid: c7d08d13df754acaab48c344e42fd45a, type: 3}
+        - {fileID: 21300000, guid: ea7475d231b8439ab150fc560fe041b7, type: 3}
+        - {fileID: 21300000, guid: 3fed541c22a644ceb024f9b98b284872, type: 3}
+        - {fileID: 21300000, guid: 997fb75cd2e542e2b471974339808f9f, type: 3}
+        - {fileID: 21300000, guid: 15125548d3c4417c9b4ab4248257d040, type: 3}
+        fists:
+        - {fileID: 21300000, guid: 99e718212a3e45e3b8c1717cd57b9bd1, type: 3}
+        - {fileID: 21300000, guid: db6c520fee67458b83016707c10ff38b, type: 3}
+        - {fileID: 21300000, guid: d4407554ed7240e0b117c3fcb5695076, type: 3}
+        - {fileID: 21300000, guid: 7495834141fd411ca3f6d27098c0a012, type: 3}
+        - {fileID: 21300000, guid: 7fd91704828d4fc482383a5ad8c92ad3, type: 3}
+        - {fileID: 21300000, guid: 5ed633126f8d4f3f907bbca05457acdc, type: 3}
+        weapon:
+        - {x: -0.2500, y: 0.7833, z: -50, w: 1}
+        - {x: -0.2500, y: 0.8000, z: -50, w: 1}
+        - {x: -0.2500, y: 0.8167, z: -50, w: 1}
+        - {x: -0.2500, y: 0.7833, z: -50, w: 1}
+        - {x: -0.2500, y: 0.8000, z: -50, w: 1}
+        - {x: -0.2500, y: 0.8000, z: -50, w: 1}
+        shield:
+        - {x: 0.4333, y: 0.7833, z: 0, w: -1}
+        - {x: 0.4333, y: 0.8000, z: 0, w: -1}
+        - {x: 0.4333, y: 0.8333, z: 0, w: -1}
+        - {x: 0.4333, y: 0.7833, z: 0, w: -1}
+        - {x: 0.4333, y: 0.7833, z: 0, w: -1}
+        - {x: 0.4333, y: 0.7833, z: 0, w: -1}
       walk:
-        frames: []
-        weapon: []
-        shield: []
+        frames:
+        - {fileID: 21300000, guid: 85fa4c4d9cf64832a78c718a0877feca, type: 3}
+        - {fileID: 21300000, guid: cd6424f2f31041169141934e0b1e111f, type: 3}
+        - {fileID: 21300000, guid: 212879372ac4413aa93ea68a2e5a8385, type: 3}
+        - {fileID: 21300000, guid: bf526ce1d5ed4809ba7c5704128d71aa, type: 3}
+        - {fileID: 21300000, guid: d0b664d64ca04a96b775b27c436b6829, type: 3}
+        - {fileID: 21300000, guid: b948e2f7584e421bbc3451862e3f2162, type: 3}
+        - {fileID: 21300000, guid: d31fc7ea2f0a47d8958aa114748d1458, type: 3}
+        - {fileID: 21300000, guid: 343c3fdc5a40464183de40bb58626325, type: 3}
+        fists:
+        - {fileID: 21300000, guid: d82ddbb45f434b0aa17e4e00a61924c7, type: 3}
+        - {fileID: 21300000, guid: 2ac7b9af3499446b8472e3286abef184, type: 3}
+        - {fileID: 21300000, guid: 6d346a166fd2403b8f7c844014b7a9ab, type: 3}
+        - {fileID: 21300000, guid: 02b9124ececc4631accd512df1443d3e, type: 3}
+        - {fileID: 21300000, guid: f18bdbaa201543d185e7bd0ab6fea1c7, type: 3}
+        - {fileID: 21300000, guid: 31b955ea6a054623934533f7530f85ff, type: 3}
+        - {fileID: 21300000, guid: dc766a4a19fe4969916ccf9c0e423ede, type: 3}
+        - {fileID: 21300000, guid: 54d9b89cc9d7457ea83b0be35f08626c, type: 3}
+        weapon:
+        - {x: -0.2500, y: 0.7833, z: -50, w: 1}
+        - {x: -0.2500, y: 0.7667, z: -48, w: 1}
+        - {x: -0.2500, y: 0.7833, z: -50, w: 1}
+        - {x: -0.2667, y: 0.7833, z: -52, w: 1}
+        - {x: -0.1833, y: 0.8333, z: -50, w: 1}
+        - {x: -0.2500, y: 0.7833, z: -48, w: 1}
+        - {x: -0.2500, y: 0.8000, z: -50, w: 1}
+        - {x: -0.2667, y: 0.8000, z: -52, w: 1}
+        shield:
+        - {x: 0.4833, y: 0.8167, z: 0, w: -1}
+        - {x: 0.4833, y: 0.7500, z: 0, w: -1}
+        - {x: 0.4500, y: 0.7833, z: 0, w: -1}
+        - {x: 0.4833, y: 0.8667, z: 0, w: -1}
+        - {x: 0.5000, y: 0.8667, z: 0, w: -1}
+        - {x: 0.4833, y: 0.7667, z: 0, w: -1}
+        - {x: 0.4500, y: 0.8000, z: 0, w: -1}
+        - {x: 0.4833, y: 0.8833, z: 0, w: -1}
       light:
-        frames: []
-        weapon: []
-        shield: []
+        frames:
+        - {fileID: 21300000, guid: 3b3ece81e4044e07be86bad26df6a793, type: 3}
+        - {fileID: 21300000, guid: 92b241fee7274c1db56542157b7f4454, type: 3}
+        - {fileID: 21300000, guid: c75f03b422e2496aae85c5e87a3f42f1, type: 3}
+        - {fileID: 21300000, guid: 15ea9ce99f2f464daa4ed83afab52c93, type: 3}
+        - {fileID: 21300000, guid: 1f0f75ea218d461d827074b61e0108be, type: 3}
+        - {fileID: 21300000, guid: 0d6250d94148429ca7af0955fa06c806, type: 3}
+        - {fileID: 21300000, guid: 92c855eae6b74d37bf5a714aa6fa9f5d, type: 3}
+        fists:
+        - {fileID: 21300000, guid: 49c61892eceb43de95964b7e58f5445c, type: 3}
+        - {fileID: 21300000, guid: 546214895fb042ff8aeadd088ebb4e31, type: 3}
+        - {fileID: 21300000, guid: 3d373734f002403f823703e7f013ea3f, type: 3}
+        - {fileID: 21300000, guid: e8cbfdd1ec2d4acf8ab948525b1e1b38, type: 3}
+        - {fileID: 21300000, guid: 5cca4bb86e1741b7904b430fd5d33621, type: 3}
+        - {fileID: 21300000, guid: 0a86ae05e6b94ad1ac9da3c4583d1524, type: 3}
+        - {fileID: 21300000, guid: abc53d0ce5194e87a05e3a5687575232, type: 3}
+        weapon:
+        - {x: -0.2333, y: 0.7833, z: -50, w: 1}
+        - {x: -0.4667, y: 0.8667, z: 30, w: 1}
+        - {x: -0.2500, y: 1.6000, z: 60, w: 1}
+        - {x: 0.4333, y: 0.8333, z: -110, w: 1}
+        - {x: 0.5333, y: 0.7500, z: -140, w: 1}
+        - {x: -0.2000, y: 0.8000, z: -45, w: 1}
+        - {x: -0.2500, y: 0.8000, z: -50, w: 1}
+        shield:
+        - {x: 0.4167, y: 0.7833, z: 0, w: -1}
+        - {x: 0.1833, y: 0.9667, z: 0, w: -1}
+        - {x: 0.1333, y: 1.1333, z: 0, w: -1}
+        - {x: 0.3167, y: 1.1167, z: 0, w: -1}
+        - {x: 0.3333, y: 1.0667, z: 0, w: -1}
+        - {x: 0.4333, y: 0.7833, z: 0, w: -1}
+        - {x: 0.4167, y: 0.7833, z: 0, w: -1}
       heavy:
-        frames: []
-        weapon: []
-        shield: []
+        frames:
+        - {fileID: 21300000, guid: 5078eb7984374a0a8bdbfcd0170b444e, type: 3}
+        - {fileID: 21300000, guid: 7195a7c25d6142b189c2b22745e233ef, type: 3}
+        - {fileID: 21300000, guid: 43f44b0730644022b0400f45e85ce9ab, type: 3}
+        - {fileID: 21300000, guid: a818476aeb5f4e4e80653847c67fe091, type: 3}
+        - {fileID: 21300000, guid: f92036c4bd4c44b0a7bf1703a59ed9fb, type: 3}
+        - {fileID: 21300000, guid: 5ce0a2c1b4604ce8885a75754b672927, type: 3}
+        - {fileID: 21300000, guid: b37420a4600d4b4489ae0ca1b628e9fd, type: 3}
+        - {fileID: 21300000, guid: 101bc8515ca24a8b80dbfad566f20971, type: 3}
+        fists:
+        - {fileID: 21300000, guid: a173af57ea8146299ce42df7b35877e8, type: 3}
+        - {fileID: 21300000, guid: 39ec0125c75a4418aa324073f99c2eae, type: 3}
+        - {fileID: 21300000, guid: bf0035400fc14e82b55ad0bc9cd877d8, type: 3}
+        - {fileID: 21300000, guid: 2b7d4fa7c66b4548ab1f6ceaa9693210, type: 3}
+        - {fileID: 21300000, guid: 69d3175716ff4ddda7737afdfad96343, type: 3}
+        - {fileID: 21300000, guid: ab60ba38afb04da7b17e3fac985df76d, type: 3}
+        - {fileID: 21300000, guid: 0b4518bffce04a44860e9a0a47c7c1fe, type: 3}
+        - {fileID: 21300000, guid: 6ee7a550492541309ce70aa5848ae33e, type: 3}
+        weapon:
+        - {x: -0.2500, y: 0.7833, z: -40, w: 1}
+        - {x: 0.2667, y: 0.8333, z: -30, w: 1}
+        - {x: 0.4333, y: 1.3167, z: 10, w: 1}
+        - {x: 0.0833, y: 1.7500, z: 120, w: -1}
+        - {x: -0.0333, y: 1.7167, z: 125, w: -1}
+        - {x: 0.6333, y: 1.2833, z: -70, w: 1}
+        - {x: 0.3167, y: 0.6167, z: -125, w: 1}
+        - {x: -0.3333, y: 0.7833, z: -45, w: 1}
+        shield:
+        - {x: 0.4667, y: 0.7667, z: 0, w: -1}
+        - {x: -0.2000, y: 0.9333, z: 0, w: -1}
+        - {x: -0.2000, y: 1.0000, z: 0, w: -1}
+        - {x: -0.2000, y: 1.0000, z: 0, w: -1}
+        - {x: -0.2000, y: 1.0000, z: 0, w: -1}
+        - {x: -0.2000, y: 0.9333, z: 0, w: -1}
+        - {x: -0.1667, y: 0.8333, z: 0, w: -1}
+        - {x: 0.4500, y: 0.7833, z: 0, w: -1}
       block:
-        frames: []
-        weapon: []
-        shield: []
+        frames:
+        - {fileID: 21300000, guid: dbc5714e096f4ef69f26a8c2150f1ecc, type: 3}
+        - {fileID: 21300000, guid: 4b943c935ccf4f3fb9e43a39cd0098bb, type: 3}
+        - {fileID: 21300000, guid: eb4226ac4c0849d9b04fe5b28b80fbe0, type: 3}
+        fists:
+        - {fileID: 21300000, guid: 9d52a58d3d22491fbf676a4088b73143, type: 3}
+        - {fileID: 21300000, guid: 0535e43b9e3e451b81a5ff465a5aa2e3, type: 3}
+        - {fileID: 21300000, guid: f368c0a28e5a465ab3e5a7b111eb23dc, type: 3}
+        weapon:
+        - {x: -0.2500, y: 0.7500, z: -70, w: 1}
+        - {x: -0.2167, y: 0.7667, z: -70, w: 1}
+        - {x: -0.1667, y: 0.7333, z: -70, w: 1}
+        shield:
+        - {x: 0.5000, y: 1.1667, z: 0, w: 1}
+        - {x: 0.3833, y: 1.2500, z: 0, w: 1}
+        - {x: 0.3167, y: 1.3333, z: 8, w: 1}
       hurt:
-        frames: []
-        weapon: []
-        shield: []
+        frames:
+        - {fileID: 21300000, guid: 627150643153439d9d00b7a4f34c4570, type: 3}
+        - {fileID: 21300000, guid: 088329897f0a4bcf903b7069adf511fd, type: 3}
+        - {fileID: 21300000, guid: 3ac5423a7a3d49cba61ed47b255ccb71, type: 3}
+        - {fileID: 21300000, guid: 25a54e8ec8484b558451d9c882d34a25, type: 3}
+        fists:
+        - {fileID: 21300000, guid: 3a7931b308534c0aa21210b40c531308, type: 3}
+        - {fileID: 21300000, guid: eaaf3d2fe8894531bc6a0df14efe8a6a, type: 3}
+        - {fileID: 21300000, guid: a1597627537c41a8b85a3af7aa29ed03, type: 3}
+        - {fileID: 21300000, guid: 0108870924944d94976b251bae721915, type: 3}
+        weapon:
+        - {x: -0.1167, y: 0.9000, z: -20, w: 1}
+        - {x: -0.4000, y: 0.8833, z: 10, w: 1}
+        - {x: -0.2333, y: 0.7833, z: -30, w: 1}
+        - {x: -0.2500, y: 0.7833, z: -45, w: 1}
+        shield:
+        - {x: 0.4500, y: 1.2333, z: -10, w: -1}
+        - {x: 0.6333, y: 1.3500, z: -15, w: -1}
+        - {x: 0.4167, y: 0.8000, z: 0, w: -1}
+        - {x: 0.4167, y: 0.7833, z: 0, w: -1}
       death:
-        frames: []
-        weapon: []
-        shield: []
+        frames:
+        - {fileID: 21300000, guid: 9fad7957318b4c3bb5abbcca56933f42, type: 3}
+        - {fileID: 21300000, guid: 6ae7c20184cd4de699ea1b47ccc97fec, type: 3}
+        - {fileID: 21300000, guid: a0b6b03dfdb84c93825aaec732ac0f93, type: 3}
+        - {fileID: 21300000, guid: 50f013be7a0e41baa2648168f92e6161, type: 3}
+        - {fileID: 21300000, guid: 595aa802c30b47f38b48526421c3c334, type: 3}
+        - {fileID: 21300000, guid: b51030c693844551bb720a9f25e9f60c, type: 3}
+        - {fileID: 21300000, guid: 852dff8eb59b4b8298cea709587ab3b7, type: 3}
+        fists:
+        - {fileID: 21300000, guid: 31e98dac028b4301a79b4852476ddbea, type: 3}
+        - {fileID: 21300000, guid: f9642cfb5ef7455db4c7ee500f14ffc8, type: 3}
+        - {fileID: 21300000, guid: 94bc082740ac40a894c330b40f8f61c3, type: 3}
+        - {fileID: 21300000, guid: ad0e1376dfb04167af7ed718e4fa106c, type: 3}
+        - {fileID: 21300000, guid: 3c3b9a7965974635bd66c0df044eeb92, type: 3}
+        - {fileID: 21300000, guid: 8ac9e4b191bb4cc481271867a853eacf, type: 3}
+        - {fileID: 21300000, guid: 70e21fafaf86482ab1d0c0b76105ee2a, type: 3}
+        weapon:
+        - {x: -0.2500, y: 0.8000, z: 20, w: 1}
+        - {x: -0.3000, y: 0.6833, z: 40, w: 1}
+        - {x: -0.1833, y: 0.4833, z: 80, w: 1}
+        - {x: -0.2500, y: 0.3833, z: 95, w: 1}
+        - {x: -0.3667, y: 0.0667, z: 95, w: 1}
+        - {x: -0.3667, y: 0.0667, z: -90, w: 1}
+        - {x: 0.0000, y: 0.0667, z: -90, w: 1}
+        shield:
+        - {x: 0.5500, y: 1.0333, z: -15, w: -1}
+        - {x: 0.5333, y: 0.8833, z: -25, w: -1}
+        - {x: 0.4833, y: 0.5667, z: -35, w: -1}
+        - {x: 0.4167, y: 0.4167, z: -40, w: -1}
+        - {x: 0.5667, y: 0.6333, z: -40, w: -1}
+        - {x: 0.5000, y: 0.1333, z: -90, w: -1}
+        - {x: 0.4000, y: 0.1333, z: -90, w: -1}
   - id: ash_paladin
     shield: {fileID: 21300000, guid: e61e738ee3b04f3fab9b0aff1d97c8d7, type: 3}
     frames:
       idle:
         frames: []
+        fists: []
         weapon: []
         shield: []
       walk:
         frames: []
+        fists: []
         weapon: []
         shield: []
       light:
         frames: []
+        fists: []
         weapon: []
         shield: []
       heavy:
         frames: []
+        fists: []
         weapon: []
         shield: []
       block:
         frames: []
+        fists: []
         weapon: []
         shield: []
       hurt:
         frames: []
+        fists: []
         weapon: []
         shield: []
       death:
         frames: []
+        fists: []
         weapon: []
         shield: []
   weaponTiers:
