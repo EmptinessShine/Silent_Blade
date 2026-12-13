@@ -43,6 +43,14 @@
 - Open the project in Unity `6000.6.7f1`, open `Assets/_Game/Scenes/Scene_MainMenu.unity`, and press **Play** (recommended Simulator / Game View resolution: `1920×1080` Landscape at `1x` scale).
 - If UI scripts, localization strings, or audio assets change, regenerate scenes/prefabs via **`Silent Blade → Build UI Scenes & Data Assets`**.
 
+## Android Release Build
+1. **Silent Blade → Android → 1. Apply Release Settings** (IL2CPP, ARM64, min SDK 26, version `1.0.0`, app icon `Art/AppIcon/AppIcon_1024.png`).
+2. **Project Settings → Player → Android → Publishing Settings → Keystore Manager**: create or pick the team keystore and type its passwords. The keystore lives outside the repository and is never committed.
+3. **Silent Blade → Android → 2. Build Signed APK** for phones and **3. Build Signed AAB** for the store. Output: `Builds/Android/`.
+
+## Privacy
+Privacy policy: [`PRIVACY.md`](PRIVACY.md). Progress stays on the device; rewarded ads come from Google AdMob test units, which may collect the advertising ID.
+
 ## Git Workflow
 - Work on feature branches (`chore/...`, `feat/...`) and merge into `main` via Pull Requests.
 - Never commit `Library/`, `Temp/`, `Logs/`, `UserSettings/`, `*.apk`, `*.aab`, or `*.keystore` / `*.jks`.

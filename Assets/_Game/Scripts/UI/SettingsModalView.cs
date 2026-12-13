@@ -36,7 +36,7 @@ namespace SilentBlade.UI
         [SerializeField] private GameObject privacyDrawer;
         [SerializeField] private Button btnClose;
         [SerializeField] private Button btnCloseX;
-        [SerializeField] private string privacyPolicyUrl = "https://github.com/EmptinessShine/Silent_Blade#privacy";
+        [SerializeField] private string privacyPolicyUrl = "https://github.com/EmptinessShine/Silent_Blade/blob/main/PRIVACY.md";
 
         private bool _suppressSliderEvents;
 
@@ -87,6 +87,7 @@ namespace SilentBlade.UI
 
             if (btnFpsToggle != null) btnFpsToggle.onClick.AddListener(ToggleFpsCounter);
             if (btnPrivacy != null) btnPrivacy.onClick.AddListener(TogglePrivacyDrawer);
+            if (PrivacyLinkButton() is Button privacyLink) privacyLink.onClick.AddListener(OpenPrivacyPolicy);
             if (btnClose != null) btnClose.onClick.AddListener(HandleClose);
             if (btnCloseX != null) btnCloseX.onClick.AddListener(HandleClose);
 
@@ -107,6 +108,7 @@ namespace SilentBlade.UI
 
             if (btnFpsToggle != null) btnFpsToggle.onClick.RemoveListener(ToggleFpsCounter);
             if (btnPrivacy != null) btnPrivacy.onClick.RemoveListener(TogglePrivacyDrawer);
+            if (PrivacyLinkButton() is Button privacyLink) privacyLink.onClick.RemoveListener(OpenPrivacyPolicy);
             if (btnClose != null) btnClose.onClick.RemoveListener(HandleClose);
             if (btnCloseX != null) btnCloseX.onClick.RemoveListener(HandleClose);
             if (LocalizationManager.Instance != null) LocalizationManager.Instance.OnLanguageChanged -= OnLangChanged;
@@ -226,6 +228,27 @@ namespace SilentBlade.UI
             SaveManager.Instance.SetShowFpsCounter(!SaveManager.Instance.Data.showFpsCounter);
             CombatEvents.RaiseUiClick();
             SyncFromSave();
+        }
+
+        /// <summary>The short privacy note doubles as a link: tapping it opens the full policy page.</summary>
+        private Button PrivacyLinkButton()
+        {
+            if (privacyDrawer == null || string.IsNullOrEmpty(privacyPolicyUrl)) return null;
+            if (privacyDrawer.TryGetComponent(out Button existing)) return existing;
+            var link = privacyDrawer.AddComponent<Button>();
+            link.transition = Selectable.Transition.None;
+            if (privacyDrawer.TryGetComponent(out Image background))
+            {
+                background.raycastTarget = true;
+                link.targetGraphic = background;
+            }
+            return link;
+        }
+
+        private void OpenPrivacyPolicy()
+        {
+            CombatEvents.RaiseUiClick();
+            Application.OpenURL(privacyPolicyUrl);
         }
 
         private void TogglePrivacyDrawer()

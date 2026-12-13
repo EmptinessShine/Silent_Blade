@@ -76,8 +76,8 @@
     { "key": "ui.settings.sfx", "kz": "Дыбыс әсерлері (SFX)", "ru": "Звуковые эффекты (SFX)", "en": "Sound Effects (SFX)" },
     { "key": "ui.settings.language", "kz": "Интерфейс тілі", "ru": "Язык интерфейса", "en": "Language" },
     { "key": "ui.settings.fps_counter", "kz": "FPS көрсеткіші", "ru": "Счётчик FPS", "en": "FPS Counter" },
-    { "key": "ui.settings.privacy", "kz": "Құпиялық саясаты", "ru": "Privacy Policy", "en": "Privacy Policy" },
-    { "key": "ui.settings.privacy_note", "kz": "Прогресс пен баптаулар тек құрылғыңызда сақталады. Жеке деректер жиналмайды.", "ru": "Прогресс и настройки хранятся локально на вашем устройстве. Персональные данные не собираются.", "en": "Progress and settings are stored locally on your device. No personal data is collected." },
+    { "key": "ui.settings.privacy", "kz": "Құпиялық саясаты", "ru": "Политика конфиденциальности", "en": "Privacy Policy" },
+    { "key": "ui.settings.privacy_note", "kz": "Прогресс пен баптаулар тек құрылғыңызда сақталады. Марапатты жарнаманы Google AdMob көрсетеді және жарнама ID-ін жинауы мүмкін. <u>Толығырақ</u>", "ru": "Прогресс и настройки хранятся только на вашем устройстве. Рекламу за награду показывает Google AdMob, он может собирать рекламный ID. <u>Подробнее</u>", "en": "Progress and settings stay on your device. Rewarded ads are served by Google AdMob, which may collect your advertising ID. <u>Read more</u>" },
 
     { "key": "ui.result.victory", "kz": "ЖЕҢІС", "ru": "ПОБЕДА", "en": "VICTORY" },
     { "key": "ui.result.defeat", "kz": "ЖЕҢІЛІС", "ru": "ПОРАЖЕНИЕ", "en": "DEFEAT" },
