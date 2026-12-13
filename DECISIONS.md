@@ -62,7 +62,34 @@
 ---
 
 ## Sailaubekov Yelnur (`Player + controls`)
-*(To be filled with Player, Controls, Camera, and Build decisions.)*
+
+### 1. Hero Combat Core (`PlayerController`, `PlayerCombatant`, `PlayerMotor2D`, `PlayerConfig`)
+- **My decision & step:** I kept all hero rules in one `PlayerController` state machine (`Idle`, `Move`, `Attack`, `Block`, `Hurt`, `Dead`). Input never changes state directly. Keyboard and touch only call request methods such as `RequestLightAttack()` or `SetHeldBlock()`, and `Tick()` decides. Attacks have three stages (`Windup`, `Active`, `Recovery`) and hit only once in `Active`. All numbers live in the `PlayerConfig` asset: light attack 15 damage with 0.12 / 0.08 / 0.22 s stages, block removes 70% of frontal damage, move speed 4.5. The hero implements `ICombatTarget`, so Damir's enemies hit him through the same contract.
+- **How I directed AI / what AI got wrong:** I asked the agent for the hero, attacks, block and Dark Strike. The first `PlayerInputBridge` found the HUD with the deprecated `FindFirstObjectByType`. Its first block rule also stopped the hero completely while guarding, so in play-testing I could not step back from a combo while blocking.
+- **What I changed & verified:** I switched to `FindAnyObjectByType` (`7f4c27e`). I let the hero walk at 50% speed behind the guard (`blockMoveSpeedMultiplier`) while still facing the enemy, so the frontal block keeps working (`479991a`). The edit-mode `PlayerChecks` cover damage, block reduction, hits from behind and Blight gain.
+
+### 2. Touch Controls and Duel Flow (`PlayerInputBridge`, `HoldButton`, `DuelBootstrap`, `DuelRoundManager`)
+- **My decision & step:** I connected the hero to Rassul's `CombatHUDController` touch buttons. Left, Right and Block are hold buttons (`HoldButton` is added at runtime), attacks are taps. `DuelBootstrap` spawns the hero and the selected enemy into `Scene_Duel`, and `DuelRoundManager` runs best-of-3 rounds with a round timer.
+- **How I directed AI / what AI got wrong:** The first touch version treated Left and Right as single taps, so the hero moved only a short step per press. That felt wrong on a phone.
+- **What I changed & verified:** I added hold-to-walk and hold-to-block (`60c4cd6`) and a `DuelBootstrapChecks` case that holds Left, then Block, then Block + Left, and releases.
+
+### 3. Game Feel and Camera (`CombatFeel`)
+- **My decision & step:** I added hit-stop, camera shake and knockback on hits (`bea104d`), stronger for heavy hits and Dark Strike, so every hit reads clearly on a small screen.
+- **What I changed & verified:** The values are in the inspector and covered by duel checks (shake played on a blocked hit, hero reset between rounds).
+
+### 4. Hero Art, Gear Tiers and Forge Choice (`HeroAppearance`, `HeroAnimator`, `HeroWardrobe`, `ForgeView`)
+- **My decision & step:** I drew the hero myself in four armors and generated animation strips (idle, walk, light, heavy, block, hurt, death). `Tools/HeroArt/cut_frames.py` keys out the green, aligns the frames and writes the `HeroWardrobe` asset. Armor tier follows the Forge armor level, the sword follows the blade level. I also added a picker in the Forge to wear any bought tier (`784c092`). It changes only the look; damage and HP keep the bought levels.
+- **What AI got wrong:**
+  1. Its first hero was flat vector shapes. I rejected it and drew the hero myself.
+  2. Its next idea was a cut-out bone rig from my drawing. The motion looked unnatural, so I switched to frame-by-frame animation.
+  3. For armors without strips it bent the single pose to fake animations. I rejected that and drew the crusader and dark knight frames myself (`4f3194e`).
+  4. The hero was about 1.63 units tall while enemies are about 1.9 (bosses about 2.1). I noticed it in a duel and scaled the hero visual by 1.18 (`heroScale`).
+- **What I changed & verified:** `HeroVisualChecks` check that every armor level has frames, the right shield and sword are held, and the look changes with the save.
+
+### 5. Android Release Build (`AndroidReleaseBuilder`)
+- **My decision & step:** I added menu commands under **Silent Blade → Android**: apply release settings (IL2CPP, ARM64, min SDK 26, version 1.0.0, app icon), then build the signed APK for phones and the AAB for the store. The build refuses to run without a keystore. The keystore and its passwords stay on my computer and are never committed.
+- **What AI got wrong:** The in-game privacy note said "No personal data is collected", but the AdMob SDK collects the advertising ID. I rewrote the note in kz / ru / en, fixed the untranslated Russian button, and published `PRIVACY.md` as the policy link.
+- **What I changed & verified:** _(fill in: phones tested, FPS seen, build size, problems found on device)_
 
 ---
 
