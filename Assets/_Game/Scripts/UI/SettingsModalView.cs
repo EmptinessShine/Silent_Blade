@@ -5,6 +5,7 @@ using SilentBlade.Save;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.SceneManagement;
 
 namespace SilentBlade.UI
 {
@@ -38,7 +39,28 @@ namespace SilentBlade.UI
         [SerializeField] private Button btnCloseX;
         [SerializeField] private string privacyPolicyUrl = "https://github.com/EmptinessShine/Silent_Blade/blob/main/PRIVACY.md";
 
+        [Header("Sound and progress")]
+        [SerializeField] private Button btnQuickMute;
+        [SerializeField] private TMP_Text quickMuteLabel;
+        [SerializeField] private Button btnReset;
+        [SerializeField] private GameObject resetDialog;
+        [SerializeField] private Button btnConfirmReset;
+        [SerializeField] private Button btnCancelReset;
+        [SerializeField] private TMP_Text resetMessage;
+
         private bool _suppressSliderEvents;
+
+        public void ConfigureProgress(Button mute, TMP_Text muteLabel, Button reset, GameObject dialog,
+            Button confirm, Button cancel, TMP_Text message)
+        {
+            btnQuickMute = mute;
+            quickMuteLabel = muteLabel;
+            btnReset = reset;
+            resetDialog = dialog;
+            btnConfirmReset = confirm;
+            btnCancelReset = cancel;
+            resetMessage = message;
+        }
 
         public void Configure(
             Slider music,
@@ -76,6 +98,10 @@ namespace SilentBlade.UI
 
         private void OnEnable()
         {
+            if (btnQuickMute) btnQuickMute.onClick.AddListener(ToggleSound);
+            if (btnReset) btnReset.onClick.AddListener(AskReset);
+            if (btnConfirmReset) btnConfirmReset.onClick.AddListener(ConfirmReset);
+            if (btnCancelReset) btnCancelReset.onClick.AddListener(CancelReset);
             if (sliderMusic != null) sliderMusic.onValueChanged.AddListener(OnMusicSliderChanged);
             if (sliderSfx != null) sliderSfx.onValueChanged.AddListener(OnSfxSliderChanged);
             if (btnMusicMute != null) btnMusicMute.onClick.AddListener(ToggleMusicMute);
@@ -97,6 +123,10 @@ namespace SilentBlade.UI
 
         private void OnDisable()
         {
+            if (btnQuickMute) btnQuickMute.onClick.RemoveListener(ToggleSound);
+            if (btnReset) btnReset.onClick.RemoveListener(AskReset);
+            if (btnConfirmReset) btnConfirmReset.onClick.RemoveListener(ConfirmReset);
+            if (btnCancelReset) btnCancelReset.onClick.RemoveListener(CancelReset);
             if (sliderMusic != null) sliderMusic.onValueChanged.RemoveListener(OnMusicSliderChanged);
             if (sliderSfx != null) sliderSfx.onValueChanged.RemoveListener(OnSfxSliderChanged);
             if (btnMusicMute != null) btnMusicMute.onClick.RemoveListener(ToggleMusicMute);
@@ -118,6 +148,7 @@ namespace SilentBlade.UI
 
         public void Open()
         {
+            if (resetDialog) resetDialog.SetActive(false);
             gameObject.SetActive(true);
             if (privacyDrawer != null) privacyDrawer.SetActive(false);
             SyncFromSave();
@@ -126,6 +157,56 @@ namespace SilentBlade.UI
         public void Close()
         {
             gameObject.SetActive(false);
+        }
+
+        private void ToggleSound()
+        {
+            if (!SaveManager.Instance) return;
+            var d = SaveManager.Instance.Data;
+            bool mute = !(d.musicMuted && d.sfxMuted);
+            SaveManager.Instance.SetAudioSettings(d.musicVolume, d.sfxVolume, mute, mute);
+            if (AudioManager.Instance) AudioManager.Instance.ApplySavedVolumes();
+            CombatEvents.RaiseUiClick();
+            SyncFromSave();
+        }
+
+        private void AskReset()
+        {
+            CombatEvents.RaiseUiClick();
+            if (privacyDrawer) privacyDrawer.SetActive(false);
+            resetMessage.text = LocalizationManager.Instance.Get("ui.settings.reset_warning");
+            resetDialog.SetActive(true);
+            btnCancelReset.Select();
+        }
+
+        private void CancelReset()
+        {
+            CombatEvents.RaiseUiClick();
+            resetDialog.SetActive(false);
+            btnReset.Select();
+        }
+
+        private void ConfirmReset()
+        {
+            if (!resetDialog.activeSelf) return;
+            if (!SaveManager.Instance || !SaveManager.Instance.ResetProgress())
+            {
+                resetMessage.text = LocalizationManager.Instance.Get("ui.settings.reset_failed");
+                return;
+            }
+            if (GameSessionState.Instance)
+            {
+                GameSessionState.Instance.PendingMenuPanel = null;
+                GameSessionState.Instance.SelectOpponent(0);
+            }
+            resetDialog.SetActive(false);
+            Close();
+            if (gameObject.scene.name == "Scene_Duel")
+            {
+                Time.timeScale = 1f;
+                if (AudioManager.Instance) AudioManager.Instance.SetPausedDucking(false);
+                SceneManager.LoadScene("Scene_MainMenu");
+            }
         }
 
         private void HandleClose()
@@ -139,6 +220,9 @@ namespace SilentBlade.UI
             if (SaveManager.Instance == null) return;
             SaveData d = SaveManager.Instance.Data;
 
+            if (quickMuteLabel && LocalizationManager.Instance)
+                quickMuteLabel.text = LocalizationManager.Instance.Get(d.musicMuted && d.sfxMuted
+                    ? "ui.settings.sound_off" : "ui.settings.sound_on");
             _suppressSliderEvents = true;
             if (sliderMusic != null) sliderMusic.value = d.musicVolume;
             if (sliderSfx != null) sliderSfx.value = d.sfxVolume;

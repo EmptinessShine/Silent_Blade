@@ -1,5 +1,13 @@
 {
   "entries": [
+    { "key": "ui.settings.sound_on", "kz": "Дыбыс қосулы", "ru": "Звук включён", "en": "Sound on" },
+    { "key": "ui.settings.sound_off", "kz": "Дыбыс өшірулі", "ru": "Звук выключен", "en": "Sound off" },
+    { "key": "ui.settings.reset", "kz": "Прогресті өшіру", "ru": "Сбросить прогресс", "en": "Reset progress" },
+    { "key": "ui.settings.reset_title", "kz": "Қайта бастайсыз ба?", "ru": "Начать заново?", "en": "Start over?" },
+    { "key": "ui.settings.reset_warning", "kz": "Тек бірінші қарсылас қалады. Алтын мен сынықтар бастапқы мөлшерге оралады. Барлық жақсартулар жойылады. Баптаулар сақталады.", "ru": "Останется только первый противник. Золото и осколки вернутся к стартовым значениям. Все улучшения исчезнут. Настройки сохранятся.", "en": "Only the first opponent will be available. Gold and shards return to starting amounts. All upgrades will be lost. Your settings will stay the same." },
+    { "key": "ui.settings.reset_failed", "kz": "Сақтау мүмкін болмады. Қайталап көріңіз.", "ru": "Не удалось сохранить. Попробуйте ещё раз.", "en": "Could not save. Please try again." },
+    { "key": "ui.settings.confirm", "kz": "Қайта бастау", "ru": "Начать заново", "en": "Start over" },
+    { "key": "ui.settings.cancel", "kz": "Бас тарту", "ru": "Отмена", "en": "Cancel" },
     { "key": "ui.ad.unavailable", "kz": "Жарнама қолжетімсіз", "ru": "Реклама недоступна", "en": "Ad unavailable" },
     { "key": "ui.currency.gold", "kz": "Алтын", "ru": "Золото", "en": "Gold" },
     { "key": "ui.currency.shards", "kz": "Күл сынығы", "ru": "Осколки", "en": "Ash Shards" },
