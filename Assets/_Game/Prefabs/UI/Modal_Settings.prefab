@@ -3996,7 +3996,7 @@ MonoBehaviour:
   privacyDrawer: {fileID: 2830501506563352878}
   btnClose: {fileID: 4114920337211462230}
   btnCloseX: {fileID: 1469146421761391379}
-  privacyPolicyUrl: https://github.com/EmptinessShine/Silent_Blade#privacy
+  privacyPolicyUrl: https://github.com/EmptinessShine/Silent_Blade/blob/main/PRIVACY.md
 --- !u!1 &8240166519805905786
 GameObject:
   m_ObjectHideFlags: 0
