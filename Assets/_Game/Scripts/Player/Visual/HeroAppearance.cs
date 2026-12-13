@@ -5,48 +5,40 @@ using UnityEngine;
 namespace SilentBlade.Player
 {
     /// <summary>
-    /// Builds the hero's cut-out rig (body, head, arms, shins, sword, shield) under the Visual
-    /// transform and dresses it from the Forge levels: armor level picks the armor set and its
-    /// shield, blade level picks the sword. The hero always wears the best tier bought so far
-    /// and re-dresses live when the save changes.
+    /// Shows the hand-drawn hero under the Visual transform and dresses him from the Forge levels:
+    /// armor level picks the animation frames and the shield, blade level picks the sword.
+    /// The hero always wears the best tier bought so far and re-dresses live when the save changes.
+    /// HeroAnimator chooses which frame to show; this places the sword and shield in his fists.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class HeroAppearance : MonoBehaviour
     {
+        private const int BehindBody = 0, Body = 2, OverBody = 4;
+
         [SerializeField] private HeroWardrobe wardrobe;
-        [Tooltip("Parent of the rig. Defaults to a child named \"Visual\" (flipped by PlayerMotor2D).")]
+        [Tooltip("Parent of the hero sprites. Defaults to a child named \"Visual\" (flipped by PlayerMotor2D).")]
         [SerializeField] private Transform visualRoot;
         [SerializeField] private int baseSortingOrder = 10;
         [Tooltip("Dress from SaveManager's Forge levels and follow its changes.")]
         [SerializeField] private bool followSaveData = true;
 
-        private SpriteRenderer[] _renderers;
-        private SpriteRenderer _shinBack, _shinFront, _body, _head, _weapon, _armFront, _armBack, _shield;
-        private Transform _handFront, _handBack;
+        private SpriteRenderer _body, _weapon, _shield;
         private Color _tint = Color.white;
         private float _strike;
         private bool _subscribed;
 
         public HeroWardrobe Wardrobe => wardrobe;
         public HeroWardrobe.ArmorTier Armor { get; private set; }
+        public HeroWardrobe.FrameSet Frames { get; private set; }
         public int ArmorLevel { get; private set; } = -1;
         public int WeaponLevel { get; private set; } = -1;
         public int BlightLevel { get; private set; } = -1;
-        public bool IsBuilt => PoseRoot != null;
+        public bool IsBuilt => Root != null;
 
-        public Transform PoseRoot { get; private set; }
-        public Transform Body { get; private set; }
-        public Transform Head { get; private set; }
-        public Transform ArmFront { get; private set; }
-        public Transform ArmBack { get; private set; }
-        public Transform ShinFront { get; private set; }
-        public Transform ShinBack { get; private set; }
-        public Transform Weapon { get; private set; }
-        public Transform Shield { get; private set; }
-
-        public Vector2 HipPosition => Armor != null ? Armor.hip : new Vector2(0f, 0.87f);
-        public float ArmFrontDrawnAngle => Armor != null ? Armor.armFrontAngle : 0f;
-        public float ArmBackDrawnAngle => Armor != null ? Armor.armBackAngle : 0f;
+        public Transform Root { get; private set; }
+        public SpriteRenderer BodyRenderer => _body;
+        public SpriteRenderer WeaponRenderer => _weapon;
+        public SpriteRenderer ShieldRenderer => _shield;
 
         public event Action AppearanceChanged;
 
@@ -105,33 +97,41 @@ namespace SilentBlade.Player
             WeaponLevel = weaponLevel;
             BlightLevel = blightLevel;
 
-            HeroWardrobe.ArmorTier armor = wardrobe != null ? wardrobe.GetArmor(armorLevel) : null;
+            Armor = wardrobe != null ? wardrobe.GetArmor(armorLevel) : null;
+            Frames = wardrobe != null ? wardrobe.GetFrames(armorLevel) : null;
             HeroWardrobe.WeaponTier weapon = wardrobe != null ? wardrobe.GetWeapon(weaponLevel) : null;
-            Armor = armor;
-
-            _body.sprite = armor?.body;
-            _head.sprite = armor?.head;
-            _armFront.sprite = armor?.armFront;
-            _armBack.sprite = armor?.armBack;
-            _shinFront.sprite = armor?.shinFront;
-            _shinBack.sprite = armor?.shinBack;
-            _shield.sprite = armor?.shield;
+            _shield.sprite = Armor?.shield;
             _weapon.sprite = weapon?.sprite;
-
-            if (armor != null)
-            {
-                Body.localPosition = armor.hip;
-                Head.localPosition = armor.neck;
-                ArmFront.localPosition = armor.shoulderFront;
-                ArmBack.localPosition = armor.shoulderBack;
-                ShinFront.localPosition = armor.kneeFront;
-                ShinBack.localPosition = armor.kneeBack;
-                _handFront.localPosition = armor.gripFront;
-                _handBack.localPosition = armor.gripBack;
-            }
+            ShowFrame(Frames?.idle, 0);
 
             RefreshColors();
             AppearanceChanged?.Invoke();
+        }
+
+        /// <summary>Shows frame <paramref name="index"/> of <paramref name="clip"/> with the sword and shield in his fists.</summary>
+        public void ShowFrame(HeroWardrobe.Clip clip, int index)
+        {
+            Build();
+            if (clip == null || clip.Length == 0)
+            {
+                _body.sprite = null;
+                _weapon.enabled = _shield.enabled = false;
+                return;
+            }
+            index = Mathf.Clamp(index, 0, clip.Length - 1);
+            _body.sprite = clip.frames[index];
+            Place(_weapon, clip.Weapon(index));
+            Place(_shield, clip.Shield(index));
+        }
+
+        private void Place(SpriteRenderer r, Vector4 grip)
+        {
+            r.enabled = grip.w != 0f && r.sprite != null;
+            if (!r.enabled) return;
+            r.transform.localPosition = new Vector3(grip.x, grip.y, 0f);
+            r.transform.localRotation = Quaternion.Euler(0f, 0f, grip.z);
+            int layer = grip.w > 0f ? OverBody : BehindBody;
+            r.sortingOrder = baseSortingOrder + layer + (r == _shield ? 1 : 0);
         }
 
         /// <summary>Dark Strike glow on the sword, 0..1.</summary>
@@ -143,7 +143,7 @@ namespace SilentBlade.Player
             RefreshColors();
         }
 
-        /// <summary>Multiplies every part's colour (hurt flash). White = normal.</summary>
+        /// <summary>Multiplies the hero's colour (hurt flash). White = normal.</summary>
         public void SetTint(Color tint)
         {
             if (tint == _tint) return;
@@ -153,13 +153,14 @@ namespace SilentBlade.Player
 
         private void RefreshColors()
         {
-            if (_renderers == null) return;
-            foreach (SpriteRenderer r in _renderers) r.color = _tint;
+            if (!IsBuilt) return;
+            _body.color = _tint;
+            _shield.color = _tint;
             Color strike = wardrobe != null ? wardrobe.darkStrikeTint : new Color(1f, 0.55f, 0.3f);
             _weapon.color = Color.Lerp(Color.white, strike, _strike) * _tint;
         }
 
-        /// <summary>Creates the rig once. Safe to call repeatedly.</summary>
+        /// <summary>Creates the sprite renderers once. Safe to call repeatedly.</summary>
         public void Build()
         {
             if (IsBuilt) return;
@@ -171,29 +172,10 @@ namespace SilentBlade.Player
             }
 
             HidePlaceholders();
-
-            PoseRoot = NewNode("HeroRig", visualRoot);
-            Body = NewNode("Body", PoseRoot);
-            _body = AddRenderer(Body.gameObject, 2);
-            _shinBack = NewPart("ShinBack", Body, 0);
-            _shinFront = NewPart("ShinFront", Body, 1);
-            _head = NewPart("Head", Body, 3);
-            _armFront = NewPart("ArmFront", Body, 5);
-            _handFront = NewNode("HandFront", _armFront.transform);
-            _weapon = NewPart("Weapon", _handFront, 4);
-            _armBack = NewPart("ArmBack", Body, 6);
-            _handBack = NewNode("HandBack", _armBack.transform);
-            _shield = NewPart("Shield", _handBack, 7);
-
-            Head = _head.transform;
-            ArmFront = _armFront.transform;
-            ArmBack = _armBack.transform;
-            ShinFront = _shinFront.transform;
-            ShinBack = _shinBack.transform;
-            Weapon = _weapon.transform;
-            Shield = _shield.transform;
-
-            _renderers = new[] { _shinBack, _shinFront, _body, _head, _weapon, _armFront, _armBack, _shield };
+            Root = NewNode("Hero", visualRoot);
+            _body = AddRenderer(NewNode("Body", Root), Body);
+            _weapon = AddRenderer(NewNode("Weapon", Root), OverBody);
+            _shield = AddRenderer(NewNode("Shield", Root), OverBody + 1);
         }
 
         private void HidePlaceholders()
@@ -211,14 +193,9 @@ namespace SilentBlade.Player
             return t;
         }
 
-        private SpriteRenderer NewPart(string name, Transform parent, int order)
+        private SpriteRenderer AddRenderer(Transform t, int order)
         {
-            return AddRenderer(NewNode(name, parent).gameObject, order);
-        }
-
-        private SpriteRenderer AddRenderer(GameObject go, int order)
-        {
-            SpriteRenderer r = go.AddComponent<SpriteRenderer>();
+            SpriteRenderer r = t.gameObject.AddComponent<SpriteRenderer>();
             r.sortingOrder = baseSortingOrder + order;
             return r;
         }
