@@ -95,9 +95,11 @@ namespace SilentBlade.UI
             if (LocalizationManager.Instance == null) return;
             OpponentData opp = GameSessionState.Instance != null ? GameSessionState.Instance.SelectedOpponent : null;
 
+            bool campaignDone = IsCampaignComplete(opp);
             if (titleLabel != null)
             {
-                titleLabel.text = LocalizationManager.Instance.Get(_isVictory ? "ui.result.victory" : "ui.result.defeat");
+                titleLabel.text = LocalizationManager.Instance.Get(
+                    campaignDone ? "ui.result.campaign_complete" : _isVictory ? "ui.result.victory" : "ui.result.defeat");
                 titleLabel.color = _isVictory
                     ? new Color(0.90f, 0.72f, 0.36f, 1f)
                     : new Color(0.72f, 0.16f, 0.18f, 1f);
@@ -120,7 +122,7 @@ namespace SilentBlade.UI
                     adRewardLabel.text = LocalizationManager.Instance.Get(
                         _adClaimedThisMatch ? "ui.result.claimed" : ready ? "ui.result.double_gold" : "ui.ad.unavailable");
                 }
-                if (primaryLabel != null) primaryLabel.text = LocalizationManager.Instance.Get("ui.result.next");
+                if (primaryLabel != null) primaryLabel.text = LocalizationManager.Instance.Get(campaignDone ? "ui.result.to_menu" : "ui.result.next");
             }
             else
             {
@@ -170,6 +172,13 @@ namespace SilentBlade.UI
         private void HandlePrimary()
         {
             CombatEvents.RaiseUiClick();
+            if (IsCampaignComplete(GameSessionState.Instance != null ? GameSessionState.Instance.SelectedOpponent : null))
+            {
+                // The last boss is down: the campaign ends in the main menu instead of replaying him.
+                if (GameSessionState.Instance != null) GameSessionState.Instance.PendingMenuPanel = null;
+                SceneManager.LoadScene(mainMenuSceneName);
+                return;
+            }
             if (_isVictory && GameSessionState.Instance != null)
             {
                 int currentId = GameSessionState.Instance.SelectedOpponent != null
@@ -179,6 +188,16 @@ namespace SilentBlade.UI
                 GameSessionState.Instance.SelectOpponent(nextId);
             }
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        }
+
+        /// <summary>True after beating the last opponent of the roster (the final boss).</summary>
+        private bool IsCampaignComplete(OpponentData opp)
+        {
+            if (!_isVictory || opp == null || GameSessionState.Instance == null) return false;
+            int lastId = -1;
+            foreach (OpponentData o in GameSessionState.Instance.Opponents)
+                if (o != null && o.id > lastId) lastId = o.id;
+            return opp.id == lastId;
         }
 
         private void GoToMenuPanel(string panelKey)
