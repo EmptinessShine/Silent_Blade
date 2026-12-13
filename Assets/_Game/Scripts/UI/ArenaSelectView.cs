@@ -105,16 +105,20 @@ namespace SilentBlade.UI
         private void SelectAct(int act)
         {
             CombatEvents.RaiseUiClick();
+            if (act == 2 && !ActTwoUnlocked) return;
             _activeAct = act;
             List<OpponentData> list = GetOpponentsForAct(act);
             if (list.Count > 0) _selectedOpponentId = list[0].id;
             Refresh();
         }
 
+        private static bool ActTwoUnlocked => (SaveManager.Instance?.Data.unlockedOpponentIndex ?? 0) >= 4;
+
         public void Refresh()
         {
             if (GameSessionState.Instance == null || LocalizationManager.Instance == null) return;
 
+            if (btnTabAct2 != null) btnTabAct2.interactable = ActTwoUnlocked;
             UpdateTabVisuals();
             List<OpponentData> actOpps = GetOpponentsForAct(_activeAct);
             int unlocked = SaveManager.Instance != null ? SaveManager.Instance.Data.unlockedOpponentIndex : 0;
@@ -132,11 +136,13 @@ namespace SilentBlade.UI
 
                 OpponentData opp = actOpps[i];
                 slot.button.gameObject.SetActive(true);
+                slot.button.interactable = opp.id <= unlocked;
                 int capturedId = opp.id;
                 slot.button.onClick.RemoveAllListeners();
                 slot.button.onClick.AddListener(() =>
                 {
                     CombatEvents.RaiseUiClick();
+                    if (!slot.button.interactable) return;
                     _selectedOpponentId = capturedId;
                     Refresh();
                 });
@@ -240,10 +246,7 @@ namespace SilentBlade.UI
         private void HandleStartDuel()
         {
             CombatEvents.RaiseUiClick();
-            if (GameSessionState.Instance != null)
-            {
-                GameSessionState.Instance.SelectOpponent(_selectedOpponentId);
-            }
+            if (!GameSessionState.Instance || !GameSessionState.Instance.SelectOpponent(_selectedOpponentId)) return;
             SceneManager.LoadScene(duelSceneName);
         }
     }

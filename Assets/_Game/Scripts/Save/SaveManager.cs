@@ -55,33 +55,53 @@ namespace SilentBlade.Save
             Save();
         }
 
-        public void Save()
+        public void Save() => WriteProfile(Data);
+
+        private bool WriteProfile(SaveData profile, bool reset = false)
         {
             try
             {
-                Data = Sanitize(Data);
+                profile = Sanitize(profile);
                 string dir = Path.GetDirectoryName(SaveFilePath);
                 if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
                 {
                     Directory.CreateDirectory(dir);
                 }
 
-                string json = JsonUtility.ToJson(Data, true);
+                string json = JsonUtility.ToJson(profile, true);
                 string tempPath = SaveFilePath + ".tmp";
                 File.WriteAllText(tempPath, json);
 
-                if (File.Exists(SaveFilePath))
-                {
-                    File.Copy(SaveFilePath, BackupFilePath, true);
-                    File.Delete(SaveFilePath);
-                }
+                // A corrupt primary must not resurrect purchases after a confirmed reset.
+                if (reset) File.Copy(tempPath, BackupFilePath, true);
+                else if (File.Exists(SaveFilePath)) File.Copy(SaveFilePath, BackupFilePath, true);
 
-                File.Move(tempPath, SaveFilePath);
+                if (File.Exists(SaveFilePath)) File.Replace(tempPath, SaveFilePath, null);
+                else File.Move(tempPath, SaveFilePath);
+                return true;
             }
             catch (Exception ex)
             {
                 Debug.LogWarning($"[SaveManager] Failed to persist save file: {ex.Message}");
+                return false;
             }
+        }
+
+        public bool ResetProgress()
+        {
+            var fresh = new SaveData
+            {
+                language = Data.language,
+                musicVolume = Data.musicVolume,
+                sfxVolume = Data.sfxVolume,
+                musicMuted = Data.musicMuted,
+                sfxMuted = Data.sfxMuted,
+                showFpsCounter = Data.showFpsCounter
+            };
+            if (!WriteProfile(fresh, reset: true)) return false;
+            Data = fresh;
+            OnSaveChanged?.Invoke();
+            return true;
         }
 
         public void ResetToDefaults()
@@ -167,7 +187,7 @@ namespace SilentBlade.Save
 
         public void MarkOpponentDefeated(int opponentId, int maxOpponentsCount)
         {
-            if (opponentId >= Data.unlockedOpponentIndex && Data.unlockedOpponentIndex < maxOpponentsCount - 1)
+            if (opponentId == Data.unlockedOpponentIndex && Data.unlockedOpponentIndex < maxOpponentsCount - 1)
             {
                 Data.unlockedOpponentIndex = opponentId + 1;
                 Save();

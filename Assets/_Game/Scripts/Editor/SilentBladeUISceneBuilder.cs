@@ -356,10 +356,13 @@ namespace SilentBlade.Editor
             SetAnchoredSize(box.GetComponent<RectTransform>(), 780, 690);
 
             TMP_Text title = CreateText("Title", box.transform, "НАСТРОЙКИ", 34, FontStyles.Bold, TextParchment, TextAlignmentOptions.Left, "ui.settings.title");
-            SetRect(title.rectTransform, 0, 1, 0, 1, new Vector2(36, -80), new Vector2(460, -26));
+            SetRect(title.rectTransform, 0, 1, 0, 1, new Vector2(36, -80), new Vector2(412, -26));
 
             Button btnCloseX = CreateStyledButton("Btn_CloseX", box.transform, "X", _pillSprite, BgDark, TextMuted, 22, out _);
             SetRect(btnCloseX.GetComponent<RectTransform>(), 1, 1, 1, 1, new Vector2(-84, -76), new Vector2(-32, -26));
+
+            Button mute = CreateStyledButton("Btn_QuickMute", box.transform, "Звук включён", _pillSprite, BgDark, TextParchment, 21, out TMP_Text muteLabel);
+            SetRect(mute.GetComponent<RectTransform>(), 1, 1, 1, 1, new Vector2(-342, -80), new Vector2(-108, -22));
 
             // Music Slider Row
             TMP_Text musicLbl = CreateText("MusicLabel", box.transform, "Музыка", 24, FontStyles.Bold, TextParchment, TextAlignmentOptions.Left, "ui.settings.music");
@@ -422,7 +425,32 @@ namespace SilentBlade.Editor
             SetLocalizedKey(closeTxt, "ui.common.close");
             SetRect(btnClose.GetComponent<RectTransform>(), 1, 0, 1, 0, new Vector2(-236, 26), new Vector2(-36, 78));
 
+            Button reset = CreateStyledButton("Btn_Reset", box.transform, "Сбросить прогресс", _pillSprite, BgDark, TextParchment, 20, out TMP_Text resetLabel);
+            SetLocalizedKey(resetLabel, "ui.settings.reset");
+            SetRect(reset.GetComponent<RectTransform>(), 0, 0, 0, 0, new Vector2(288, 26), new Vector2(532, 78));
+
+            GameObject dialog = CreatePanel("ResetConfirmation", root.transform, new Color(0.01f, 0.01f, 0.015f, 0.92f));
+            StretchFull(dialog.GetComponent<RectTransform>());
+            GameObject prompt = CreatePanel("Prompt", dialog.transform, BgPanel);
+            SetAnchoredSize(prompt.GetComponent<RectTransform>(), 740, 358);
+            AddOutline(prompt, BorderBronze, 2);
+            TMP_Text heading = CreateText("Heading", prompt.transform, "Начать заново?", 32, FontStyles.Bold, AccentGold, TextAlignmentOptions.Center, "ui.settings.reset_title");
+            SetRect(heading.rectTransform, 0, 1, 1, 1, new Vector2(30, -80), new Vector2(-30, -24));
+            TMP_Text message = CreateText("Warning", prompt.transform, "", 23, FontStyles.Normal, TextParchment, TextAlignmentOptions.Center);
+            SetRect(message.rectTransform, 0, 0, 1, 1, new Vector2(38, 116), new Vector2(-38, -88));
+            message.enableAutoSizing = true;
+            message.fontSizeMin = 18;
+            message.fontSizeMax = 23;
+            Button cancel = CreateStyledButton("Btn_CancelReset", prompt.transform, "Отмена", _btnStandardSprite, BgObsidian, TextParchment, 23, out TMP_Text cancelLabel);
+            SetLocalizedKey(cancelLabel, "ui.settings.cancel");
+            SetRect(cancel.GetComponent<RectTransform>(), 0, 0, 0.5f, 0, new Vector2(32, 30), new Vector2(-10, 100));
+            Button confirm = CreateStyledButton("Btn_ConfirmReset", prompt.transform, "Начать заново", _btnPrimarySprite, AccentCrimson, TextParchment, 23, out TMP_Text confirmLabel);
+            SetLocalizedKey(confirmLabel, "ui.settings.confirm");
+            SetRect(confirm.GetComponent<RectTransform>(), 0.5f, 0, 1, 0, new Vector2(10, 30), new Vector2(-32, 100));
+            dialog.SetActive(false);
+
             SettingsModalView modal = root.AddComponent<SettingsModalView>();
+            modal.ConfigureProgress(mute, muteLabel, reset, dialog, confirm, cancel, message);
             modal.Configure(sliderMusic, sliderSfx, btnMusicMute, btnSfxMute, musicVal, sfxVal, btnKz, btnRu, btnEn, btnPrivacy, privacyDrawer, btnClose, btnCloseX, btnFpsToggle, fpsValTxt);
             EditorUtility.SetDirty(modal);
             root.SetActive(false);
@@ -515,8 +543,9 @@ namespace SilentBlade.Editor
             GameObject shardPill = CreateCurrencyPill("ShardPill", panelMain.transform, "ui.currency.shards", "Осколки", AccentEmber, _iconShard, out TMP_Text mainShardVal);
             SetRect(shardPill.GetComponent<RectTransform>(), 0, 1, 0, 1, new Vector2(320, -90), new Vector2(604, -20));
 
-            Button btnQuickMute = CreateStyledButton("Btn_QuickMute", panelMain.transform, "Звук", _pillSprite, BgObsidian, TextParchment, 25, out TMP_Text quickMuteTxt);
-            SetRect(btnQuickMute.GetComponent<RectTransform>(), 1, 1, 1, 1, new Vector2(-244, -90), new Vector2(-24, -20));
+            Button btnOptions = CreateStyledButton("Btn_Options", panelMain.transform, "Опции", _pillSprite, BgObsidian, TextParchment, 25, out TMP_Text optionsBtnTxt);
+            SetLocalizedKey(optionsBtnTxt, "ui.menu.options");
+            SetRect(btnOptions.GetComponent<RectTransform>(), 1, 1, 1, 1, new Vector2(-244, -90), new Vector2(-24, -20));
 
             // Center Title Block (Clean: Title + Divider + Subtitle ONLY)
             TMP_Text gameTitle = CreateText("GameTitle", panelMain.transform, "SILENT BLADE", 96, FontStyles.Bold, TextParchment, TextAlignmentOptions.Center, "ui.menu.title");
@@ -559,10 +588,10 @@ namespace SilentBlade.Editor
             TMP_Text nextOppTxt = CreateText("NextOpponentHint", nextPill.transform, "Следующий враг: 1. Одержимый страж", 22, FontStyles.Bold, TextMuted, TextAlignmentOptions.Center);
             StretchFull(nextOppTxt.rectTransform, 14);
 
-            // Bottom Dock (Hollow Knight x Hades, enlarged for thumb comfort)
+            // Equal side weights keep Play centred in the safe area.
             GameObject dock = new GameObject("BottomDock", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             dock.transform.SetParent(panelMain.transform, false);
-            SetRect(dock.GetComponent<RectTransform>(), 0.5f, 0, 0.5f, 0, new Vector2(-740, 26), new Vector2(740, 170));
+            SetRect(dock.GetComponent<RectTransform>(), 0.16f, 0, 0.84f, 0, new Vector2(0, 26), new Vector2(0, 170));
             HorizontalLayoutGroup dockLayout = dock.GetComponent<HorizontalLayoutGroup>();
             dockLayout.spacing = 24;
             dockLayout.childControlWidth = true;
@@ -584,10 +613,6 @@ namespace SilentBlade.Editor
             Button btnArenas = CreateStyledButton("Btn_Arenas", dock.transform, "Арены", _btnStandardSprite, BgObsidian, TextParchment, 28, out TMP_Text arenasBtnTxt);
             SetLocalizedKey(arenasBtnTxt, "ui.menu.arenas");
             btnArenas.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-
-            Button btnOptions = CreateStyledButton("Btn_Options", dock.transform, "Опции", _btnStandardSprite, BgObsidian, TextParchment, 28, out TMP_Text optionsBtnTxt);
-            SetLocalizedKey(optionsBtnTxt, "ui.menu.options");
-            btnOptions.gameObject.AddComponent<LayoutElement>().flexibleWidth = 0.95f;
 
             // --- PANEL 2: ARENA SELECT (Redesigned with Ornate Frames & Header/Footer Bars) ---
             GameObject panelArenas = CreatePanel("Panel_ArenaSelect", safeArea.transform, new Color(0.04f, 0.04f, 0.05f, 0.95f));
@@ -629,7 +654,7 @@ namespace SilentBlade.Editor
             // 4 Opponent Cards Row
             GameObject cardRow = new GameObject("OpponentGrid", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             cardRow.transform.SetParent(panelArenas.transform, false);
-            SetRect(cardRow.GetComponent<RectTransform>(), 0, 0, 1, 1, new Vector2(24, 186), new Vector2(-24, -120));
+            SetRect(cardRow.GetComponent<RectTransform>(), 0, 0, 1, 1, new Vector2(24, 186), new Vector2(-24, -172));
             HorizontalLayoutGroup cardLayout = cardRow.GetComponent<HorizontalLayoutGroup>();
             cardLayout.spacing = 22;
             cardLayout.childControlWidth = true;
@@ -770,12 +795,12 @@ namespace SilentBlade.Editor
                 img.type = Image.Type.Sliced;
                 img.pixelsPerUnitMultiplier = 2f;
             }
-            SetRect(summaryBar.GetComponent<RectTransform>(), 0, 1, 0.72f, 1, new Vector2(24, -156), new Vector2(0, -108));
+            SetRect(summaryBar.GetComponent<RectTransform>(), 0, 1, 0.62f, 1, new Vector2(24, -156), new Vector2(0, -108));
             TMP_Text statsSummary = CreateText("KnightStatsSummary", summaryBar.transform, "Сводка рыцаря: 100% ATK · 100 HP · +0% Скверна", 21, FontStyles.Bold, TextParchment, TextAlignmentOptions.Left);
             StretchFull(statsSummary.rectTransform, 18);
 
             TMP_Text forgeToast = CreateText("ForgeFeedbackToast", panelForge.transform, "Закалено!", 24, FontStyles.Bold, AccentGold, TextAlignmentOptions.Right);
-            SetRect(forgeToast.rectTransform, 0.72f, 1, 1, 1, new Vector2(12, -156), new Vector2(-28, -108));
+            SetRect(forgeToast.rectTransform, 0.62f, 1, 1, 1, new Vector2(12, -156), new Vector2(-206, -108));
             forgeToast.gameObject.SetActive(false);
 
             // 3 Interactive Forge Cards
@@ -822,12 +847,12 @@ namespace SilentBlade.Editor
                 }
 
                 TMP_Text uLvl = CreateText("Level", card.transform, "Уровень 0/3", 22, FontStyles.Bold, AccentGold, TextAlignmentOptions.Right);
-                SetRect(uLvl.rectTransform, 0.35f, 1, 1, 1, new Vector2(0, -64), new Vector2(-26, -26));
+                SetRect(uLvl.rectTransform, 0, 1, 1, 1, new Vector2(144, -64), new Vector2(-26, -26));
 
                 // 3 Tier Pips
                 GameObject pipsRow = new GameObject("TierPips", typeof(RectTransform), typeof(HorizontalLayoutGroup));
                 pipsRow.transform.SetParent(card.transform, false);
-                SetRect(pipsRow.GetComponent<RectTransform>(), 0.35f, 1, 1, 1, new Vector2(40, -96), new Vector2(-26, -78));
+                SetRect(pipsRow.GetComponent<RectTransform>(), 0, 1, 1, 1, new Vector2(144, -96), new Vector2(-26, -78));
                 HorizontalLayoutGroup pipsHlg = pipsRow.GetComponent<HorizontalLayoutGroup>();
                 pipsHlg.spacing = 10;
                 pipsHlg.childControlWidth = true;
@@ -843,10 +868,10 @@ namespace SilentBlade.Editor
                 }
 
                 TMP_Text uTitle = CreateText("Title", card.transform, trackIds[i], 30, FontStyles.Bold, TextParchment, TextAlignmentOptions.Left);
-                SetRect(uTitle.rectTransform, 0, 0.5f, 1, 0.5f, new Vector2(26, 26), new Vector2(-26, 78));
+                SetRect(uTitle.rectTransform, 0, 1, 1, 1, new Vector2(26, -236), new Vector2(-26, -190));
 
                 TMP_Text uDesc = CreateText("Desc", card.transform, "Bonus", 21, FontStyles.Normal, TextMuted, TextAlignmentOptions.TopLeft);
-                SetRect(uDesc.rectTransform, 0, 0.5f, 1, 0.5f, new Vector2(26, -42), new Vector2(-26, 22));
+                SetRect(uDesc.rectTransform, 0, 1, 1, 1, new Vector2(26, -300), new Vector2(-26, -238));
 
                 TMP_Text uDelta = CreateText("StatDelta", card.transform, "+0% -> +5%", 21, FontStyles.Bold, AccentEmber, TextAlignmentOptions.Left);
                 SetRect(uDelta.rectTransform, 0, 0, 1, 0, new Vector2(26, 114), new Vector2(-26, 152));
@@ -918,7 +943,7 @@ namespace SilentBlade.Editor
             EditorUtility.SetDirty(nav);
 
             MainMenuView mainView = panelMain.AddComponent<MainMenuView>();
-            mainView.Configure(nav, btnForge, btnPlay, btnArenas, btnOptions, btnQuickMute, quickMuteTxt, nextOppTxt);
+            mainView.Configure(nav, btnForge, btnPlay, btnArenas, btnOptions, nextOppTxt);
             EditorUtility.SetDirty(mainView);
 
             ArenaSelectView arenaView = panelArenas.AddComponent<ArenaSelectView>();

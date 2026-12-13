@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using SilentBlade.Data;
+using SilentBlade.Save;
 using UnityEngine;
 
 namespace SilentBlade.Core
@@ -46,17 +47,18 @@ namespace SilentBlade.Core
             }
         }
 
-        public void SelectOpponent(int id)
+        public bool SelectOpponent(int id)
         {
-            SelectedOpponent = null;
+            if (id < 0 || id > (SaveManager.Instance?.Data.unlockedOpponentIndex ?? 0)) return false;
             foreach (var opp in opponents)
             {
                 if (opp != null && opp.id == id)
                 {
                     SelectedOpponent = opp;
-                    return;
+                    return true;
                 }
             }
+            return false;
         }
 
         public OpponentData GetOpponentById(int id)

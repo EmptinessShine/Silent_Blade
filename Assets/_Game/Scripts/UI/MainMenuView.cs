@@ -1,4 +1,3 @@
-using SilentBlade.Audio;
 using SilentBlade.Core;
 using SilentBlade.Data;
 using SilentBlade.Localization;
@@ -11,7 +10,7 @@ using UnityEngine.UI;
 namespace SilentBlade.UI
 {
     /// <summary>
-    /// Variant 2 (Bottom Dock) Main Menu view: Forge, PLAY, Arenas, Options + top-right Quick Mute.
+    /// Three centred actions and a separate settings button.
     /// Language selection lives strictly inside SettingsModalView.
     /// </summary>
     public class MainMenuView : MonoBehaviour
@@ -21,8 +20,6 @@ namespace SilentBlade.UI
         [SerializeField] private Button btnPlay;
         [SerializeField] private Button btnArenas;
         [SerializeField] private Button btnOptions;
-        [SerializeField] private Button btnQuickMute;
-        [SerializeField] private TMP_Text quickMuteLabel;
         [SerializeField] private TMP_Text nextOpponentLabel;
         [SerializeField] private string duelSceneName = "Scene_Duel";
 
@@ -32,8 +29,6 @@ namespace SilentBlade.UI
             Button play,
             Button arenas,
             Button options,
-            Button mute,
-            TMP_Text muteText,
             TMP_Text nextOppText)
         {
             navigation = nav;
@@ -41,8 +36,6 @@ namespace SilentBlade.UI
             btnPlay = play;
             btnArenas = arenas;
             btnOptions = options;
-            btnQuickMute = mute;
-            quickMuteLabel = muteText;
             nextOpponentLabel = nextOppText;
         }
 
@@ -52,7 +45,6 @@ namespace SilentBlade.UI
             if (btnPlay != null) btnPlay.onClick.AddListener(HandlePlay);
             if (btnArenas != null) btnArenas.onClick.AddListener(HandleArenas);
             if (btnOptions != null) btnOptions.onClick.AddListener(HandleOptions);
-            if (btnQuickMute != null) btnQuickMute.onClick.AddListener(HandleQuickMute);
 
             if (SaveManager.Instance != null) SaveManager.Instance.OnSaveChanged += Refresh;
             if (LocalizationManager.Instance != null) LocalizationManager.Instance.OnLanguageChanged += OnLangChanged;
@@ -65,7 +57,6 @@ namespace SilentBlade.UI
             if (btnPlay != null) btnPlay.onClick.RemoveListener(HandlePlay);
             if (btnArenas != null) btnArenas.onClick.RemoveListener(HandleArenas);
             if (btnOptions != null) btnOptions.onClick.RemoveListener(HandleOptions);
-            if (btnQuickMute != null) btnQuickMute.onClick.RemoveListener(HandleQuickMute);
 
             if (SaveManager.Instance != null) SaveManager.Instance.OnSaveChanged -= Refresh;
             if (LocalizationManager.Instance != null) LocalizationManager.Instance.OnLanguageChanged -= OnLangChanged;
@@ -75,12 +66,6 @@ namespace SilentBlade.UI
 
         public void Refresh()
         {
-            if (quickMuteLabel != null && SaveManager.Instance != null && LocalizationManager.Instance != null)
-            {
-                bool allMuted = SaveManager.Instance.Data.musicMuted && SaveManager.Instance.Data.sfxMuted;
-                quickMuteLabel.text = LocalizationManager.Instance.Get(allMuted ? "ui.common.sound_off" : "ui.common.sound_on");
-            }
-
             if (nextOpponentLabel != null && GameSessionState.Instance != null && SaveManager.Instance != null)
             {
                 int idx = Mathf.Clamp(
@@ -100,10 +85,8 @@ namespace SilentBlade.UI
         private void HandlePlay()
         {
             CombatEvents.RaiseUiClick();
-            if (GameSessionState.Instance != null && SaveManager.Instance != null)
-            {
-                GameSessionState.Instance.SelectOpponent(SaveManager.Instance.Data.unlockedOpponentIndex);
-            }
+            if (!GameSessionState.Instance || !SaveManager.Instance ||
+                !GameSessionState.Instance.SelectOpponent(SaveManager.Instance.Data.unlockedOpponentIndex)) return;
             SceneManager.LoadScene(duelSceneName);
         }
 
@@ -111,15 +94,5 @@ namespace SilentBlade.UI
         private void HandleArenas() => navigation?.ShowArenas();
         private void HandleOptions() => navigation?.OpenSettings();
 
-        private void HandleQuickMute()
-        {
-            if (SaveManager.Instance == null) return;
-            SaveData data = SaveManager.Instance.Data;
-            bool nextMuted = !(data.musicMuted && data.sfxMuted);
-            SaveManager.Instance.SetAudioSettings(data.musicVolume, data.sfxVolume, nextMuted, nextMuted);
-            if (AudioManager.Instance != null) AudioManager.Instance.ApplySavedVolumes();
-            CombatEvents.RaiseUiClick();
-            Refresh();
-        }
     }
 }

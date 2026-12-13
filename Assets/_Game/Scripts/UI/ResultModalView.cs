@@ -185,7 +185,7 @@ namespace SilentBlade.UI
                     ? GameSessionState.Instance.SelectedOpponent.id
                     : 0;
                 int nextId = Mathf.Min(currentId + 1, Mathf.Max(0, GameSessionState.Instance.Opponents.Count - 1));
-                GameSessionState.Instance.SelectOpponent(nextId);
+                if (!GameSessionState.Instance.SelectOpponent(nextId)) return;
             }
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
         }
