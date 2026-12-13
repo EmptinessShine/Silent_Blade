@@ -311,6 +311,8 @@ namespace SilentBlade.Editor
                 data.nameKey = s.nameKey;
                 data.arenaKey = s.arenaKey;
                 data.descriptionKey = s.descKey;
+                data.portrait = AssetDatabase.LoadAssetAtPath<Sprite>(
+                    $"Assets/_Game/Art/EnemyPortraits/Opponent_{s.id + 1:00}.png");
                 data.maxHp = s.hp;
                 data.goldReward = s.gold;
                 data.shardReward = s.shards;
@@ -682,6 +684,13 @@ namespace SilentBlade.Editor
                 cardBtn.targetGraphic = cardImg;
                 card.AddComponent<UIButtonJuice>();
 
+                var portrait = CreatePanel("Portrait", card.transform, Color.white).GetComponent<Image>();
+                portrait.sprite = opponents[i].portrait;
+                portrait.enabled = portrait.sprite != null;
+                portrait.preserveAspect = true;
+                portrait.raycastTarget = false;
+                SetRect(portrait.rectTransform, 0, 0, 1, 1, new Vector2(12, 198), new Vector2(-12, -64));
+
                 GameObject bossBadge = null;
                 if (_iconBoss != null)
                 {
@@ -695,13 +704,16 @@ namespace SilentBlade.Editor
                 }
 
                 TMP_Text cStatus = CreateText("Status", card.transform, "Доступен", 20, FontStyles.Bold, AccentGold, TextAlignmentOptions.Right);
-                SetRect(cStatus.rectTransform, 0, 1, 1, 1, new Vector2(24, -56), new Vector2(-24, -22));
+                SetRect(cStatus.rectTransform, 0, 1, 1, 1, new Vector2(72, -56), new Vector2(-24, -22));
 
                 TMP_Text cArena = CreateText("Arena", card.transform, "Арена", 20, FontStyles.Bold, AccentEmber, TextAlignmentOptions.Left);
-                SetRect(cArena.rectTransform, 0, 0.5f, 1, 0.5f, new Vector2(24, 52), new Vector2(-24, 88));
+                SetRect(cArena.rectTransform, 0, 0, 1, 0, new Vector2(24, 160), new Vector2(-24, 194));
 
                 TMP_Text cName = CreateText("Name", card.transform, $"Enemy {i + 1}", 28, FontStyles.Bold, TextParchment, TextAlignmentOptions.TopLeft);
-                SetRect(cName.rectTransform, 0, 0.5f, 1, 0.5f, new Vector2(24, -58), new Vector2(-24, 46));
+                cName.enableAutoSizing = true;
+                cName.fontSizeMin = 18;
+                cName.fontSizeMax = 28;
+                SetRect(cName.rectTransform, 0, 0, 1, 0, new Vector2(24, 88), new Vector2(-24, 158));
 
                 if (_dividerSprite != null)
                 {
@@ -718,6 +730,7 @@ namespace SilentBlade.Editor
                 {
                     button = cardBtn,
                     borderImage = cardImg,
+                    portrait = portrait,
                     bossIcon = bossBadge,
                     arenaLabel = cArena,
                     nameLabel = cName,

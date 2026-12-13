@@ -21,6 +21,7 @@ namespace SilentBlade.UI
         {
             public Button button;
             public Image borderImage;
+            public Image portrait;
             public GameObject bossIcon;
             public TMP_Text arenaLabel;
             public TMP_Text nameLabel;
@@ -147,6 +148,14 @@ namespace SilentBlade.UI
                     Refresh();
                 });
 
+                if (slot.portrait != null)
+                {
+                    slot.portrait.sprite = opp.portrait;
+                    slot.portrait.enabled = opp.portrait != null;
+                    slot.portrait.color = slot.button.interactable
+                        ? Color.white
+                        : new Color(0.78f, 0.78f, 0.82f, 0.85f);
+                }
                 if (slot.bossIcon != null) slot.bossIcon.SetActive(opp.isBoss);
                 if (slot.arenaLabel != null) slot.arenaLabel.text = LocalizationManager.Instance.Get(opp.arenaKey);
                 if (slot.nameLabel != null)

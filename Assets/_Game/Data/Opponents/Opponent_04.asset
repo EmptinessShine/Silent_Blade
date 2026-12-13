@@ -18,6 +18,7 @@ MonoBehaviour:
   nameKey: enemy.4.name
   arenaKey: arena.2.name
   descriptionKey: enemy.4.desc
+  portrait: {fileID: 21300000, guid: ed5bdb8080de4dfc87282b439cd62cf5, type: 3}
   goldReward: 220
   shardReward: 8
   maxHp: 180
