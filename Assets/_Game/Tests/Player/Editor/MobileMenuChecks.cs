@@ -197,7 +197,11 @@ namespace SilentBlade.Tests.UI
                     Canvas.ForceUpdateCanvases();
                     Separate(Find("FpsCounterOverlay"), Find("OpponentGrid"));
                     Check(Find("Btn_Act2").GetComponent<Button>().interactable, "second act available");
+                    CheckPortraits(2);
+                    if (capture) Capture("PortraitsAct2");
                     Click("Btn_Act1");
+                    CheckPortraits(1);
+                    if (capture) Capture("PortraitsAct1");
                     Click("OpponentCard_1");
                     Check(Find("Btn_StartDuel").GetComponent<Button>().interactable, "cleared level replayable");
                     Click("Btn_ArenasBack");
@@ -222,6 +226,7 @@ namespace SilentBlade.Tests.UI
             SetScreen(2778, 1284, 141, 141, 63);
             Capture("FreshMenu");
             Click("Btn_Arenas");
+            CheckPortraits(1);
             Capture("Locked");
             Check(!Find("Btn_Act2").GetComponent<Button>().interactable, "Act II locked");
             Check(!Find("OpponentCard_2").GetComponent<Button>().interactable, "next locked");
@@ -269,6 +274,26 @@ namespace SilentBlade.Tests.UI
             area.anchorMax = new Vector2(1f - (float)right / w, 1f);
             area.offsetMin = area.offsetMax = Vector2.zero;
             Canvas.ForceUpdateCanvases();
+        }
+
+        static void CheckPortraits(int act)
+        {
+            Canvas.ForceUpdateCanvases();
+            for (int i = 0; i < 4; i++)
+            {
+                var card = Find($"OpponentCard_{i + 1}");
+                var image = card.Find("Portrait").GetComponent<Image>();
+                int id = (act - 1) * 4 + i;
+                var opponent = GameSessionState.Instance.GetOpponentById(id);
+                Check(image.isActiveAndEnabled && image.sprite && image.sprite == opponent.portrait &&
+                    image.sprite.name == $"Opponent_{id + 1:00}", $"portrait for opponent {id}");
+                Check(image.preserveAspect && !image.raycastTarget && Box(image.transform).height > 0,
+                    "portrait visible without blocking input");
+                foreach (string label in new[] { "BossCrown", "Status", "Arena", "Name", "CardDivider", "Reward" })
+                    Separate(image.transform, card.Find(label));
+                var title = card.Find("Name").GetComponent<TMP_Text>();
+                Check(!title.isTextOverflowing && !title.isTextTruncated, "opponent name fits");
+            }
         }
 
         static Transform Find(string name)

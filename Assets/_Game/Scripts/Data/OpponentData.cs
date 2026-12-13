@@ -15,6 +15,7 @@ namespace SilentBlade.Data
         public string nameKey;
         public string arenaKey;
         public string descriptionKey;
+        public Sprite portrait;
 
         [Header("Rewards")]
         public int goldReward = 100;
