@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using SilentBlade.Ads;
 using SilentBlade.Core;
 using SilentBlade.Data;
 using SilentBlade.Localization;
+using SilentBlade.Player;
 using SilentBlade.Save;
 using TMPro;
 using UnityEngine;
@@ -58,6 +60,18 @@ namespace SilentBlade.UI
         private SparkParticle[] _sparks;
         private RectTransform _sparkLayer;
 
+        /// <summary>"&lt; Equipped: name &gt;" picker on the blade and armor cards, built at runtime.</summary>
+        private sealed class EquipPicker
+        {
+            public string TrackId;
+            public Image Preview;
+            public TMP_Text Label;
+            public Button Prev, Next;
+        }
+
+        private readonly List<EquipPicker> _pickers = new List<EquipPicker>();
+        private HeroWardrobe _wardrobe;
+
         public void Configure(
             UINavigationController nav,
             Button back,
@@ -85,6 +99,7 @@ namespace SilentBlade.UI
         private void Awake()
         {
             BuildSparkPool();
+            BuildEquipPickers();
         }
 
         private void OnEnable()
@@ -239,6 +254,8 @@ namespace SilentBlade.UI
                 }
             }
 
+            RefreshEquipPickers();
+
             if (knightStatsSummaryLabel != null)
             {
                 int dmgTotal = 100 + SaveManager.Instance.Data.bladeLevel * 5;
@@ -358,6 +375,124 @@ namespace SilentBlade.UI
                 sp.Image.gameObject.SetActive(true);
                 _sparks[i] = sp;
             }
+        }
+
+        // ---------- Equipped gear picker ----------
+
+        private void BuildEquipPickers()
+        {
+            _wardrobe = Resources.Load<HeroWardrobe>(HeroWardrobe.ResourcesPath);
+            if (slots == null) return;
+            foreach (UpgradeCardSlot slot in slots)
+            {
+                if (slot == null || slot.cardRoot == null) continue;
+                if (slot.trackId != "blade" && slot.trackId != "armor") continue;
+                TMP_Text style = slot.levelLabel != null ? slot.levelLabel : slot.titleLabel;
+                var picker = new EquipPicker { TrackId = slot.trackId };
+
+                var previewGo = new GameObject("EquipPreview", typeof(RectTransform), typeof(Image));
+                previewGo.transform.SetParent(slot.cardRoot, false);
+                Place(previewGo.GetComponent<RectTransform>(), 0.5f, 0.5f, 0.5f, 0.5f, new Vector2(-56, 150), new Vector2(56, 262));
+                picker.Preview = previewGo.GetComponent<Image>();
+                picker.Preview.preserveAspect = true;
+                picker.Preview.raycastTarget = false;
+
+                var row = new GameObject("EquipPicker", typeof(RectTransform));
+                row.transform.SetParent(slot.cardRoot, false);
+                Place((RectTransform)row.transform, 0, 0.5f, 1, 0.5f, new Vector2(26, 88), new Vector2(-26, 140));
+
+                picker.Prev = ArrowButton(row.transform, "Btn_PrevGear", "<", style, true);
+                picker.Next = ArrowButton(row.transform, "Btn_NextGear", ">", style, false);
+                picker.Label = NewText(row.transform, "EquippedLabel", style, 22f, new Color(0.93f, 0.88f, 0.78f, 1f));
+                Place(picker.Label.rectTransform, 0, 0, 1, 1, new Vector2(70, 0), new Vector2(-70, 0));
+
+                string id = slot.trackId;
+                picker.Prev.onClick.AddListener(() => StepEquipped(id, -1));
+                picker.Next.onClick.AddListener(() => StepEquipped(id, +1));
+                _pickers.Add(picker);
+            }
+        }
+
+        private void RefreshEquipPickers()
+        {
+            SaveManager save = SaveManager.Instance;
+            if (save == null) return;
+            foreach (EquipPicker p in _pickers)
+            {
+                int owned = save.GetUpgradeLevel(p.TrackId);
+                int worn = save.GetEquippedLevel(p.TrackId);
+                string name = LocalizationManager.Instance != null ? LocalizationManager.Instance.Get($"gear.{p.TrackId}.{worn}") : $"{worn}";
+                string prefix = LocalizationManager.Instance != null ? LocalizationManager.Instance.Get("ui.forge.equipped") : "Equipped";
+                p.Label.text = $"{prefix}: {name}";
+                p.Prev.interactable = worn > 0;
+                p.Next.interactable = worn < owned;
+                p.Prev.gameObject.SetActive(owned > 0);
+                p.Next.gameObject.SetActive(owned > 0);
+
+                Sprite icon = null;
+                if (_wardrobe != null)
+                {
+                    if (p.TrackId == "blade") icon = _wardrobe.GetWeapon(worn)?.sprite;
+                    else icon = _wardrobe.GetArmor(worn)?.shield;
+                }
+                p.Preview.sprite = icon;
+                p.Preview.enabled = icon != null;
+                p.Preview.rectTransform.localRotation = Quaternion.Euler(0, 0, p.TrackId == "blade" ? -45f : 0f);
+            }
+        }
+
+        private void StepEquipped(string trackId, int delta)
+        {
+            SaveManager save = SaveManager.Instance;
+            if (save == null) return;
+            int next = Mathf.Clamp(save.GetEquippedLevel(trackId) + delta, 0, save.GetUpgradeLevel(trackId));
+            if (next == save.GetEquippedLevel(trackId)) return;
+            CombatEvents.RaiseUiClick();
+            _focusedTrackId = trackId;
+            save.SetEquippedLevel(trackId, next);   // OnSaveChanged refreshes the cards
+        }
+
+        private static Button ArrowButton(Transform parent, string name, string glyph, TMP_Text style, bool left)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
+            go.transform.SetParent(parent, false);
+            Place((RectTransform)go.transform, left ? 0 : 1, 0, left ? 0 : 1, 1,
+                new Vector2(left ? 0 : -60, 0), new Vector2(left ? 60 : 0, 0));
+            Image bg = go.GetComponent<Image>();
+            bg.color = new Color(0.16f, 0.14f, 0.20f, 1f);
+            Button button = go.GetComponent<Button>();
+            button.targetGraphic = bg;
+            ColorBlock colors = button.colors;
+            colors.disabledColor = new Color(1f, 1f, 1f, 0.35f);
+            button.colors = colors;
+            TMP_Text text = NewText(go.transform, "Glyph", style, 30f, new Color(0.92f, 0.72f, 0.34f, 1f));
+            text.text = glyph;
+            Place(text.rectTransform, 0, 0, 1, 1, Vector2.zero, Vector2.zero);
+            return button;
+        }
+
+        private static TMP_Text NewText(Transform parent, string name, TMP_Text style, float size, Color color)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
+            go.transform.SetParent(parent, false);
+            var text = go.GetComponent<TextMeshProUGUI>();
+            if (style != null) text.font = style.font;
+            text.fontSize = size;
+            text.fontStyle = FontStyles.Bold;
+            text.color = color;
+            text.alignment = TextAlignmentOptions.Center;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.overflowMode = TextOverflowModes.Ellipsis;
+            text.raycastTarget = false;
+            return text;
+        }
+
+        private static void Place(RectTransform rt, float minX, float minY, float maxX, float maxY, Vector2 offsetMin, Vector2 offsetMax)
+        {
+            rt.anchorMin = new Vector2(minX, minY);
+            rt.anchorMax = new Vector2(maxX, maxY);
+            rt.offsetMin = offsetMin;
+            rt.offsetMax = offsetMax;
         }
 
         private void HandleBack() => navigation?.ShowMainMenu();

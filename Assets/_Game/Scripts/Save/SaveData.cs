@@ -17,6 +17,11 @@ namespace SilentBlade.Save
         public int armorLevel = 0;
         public int blightLevel = 0;
 
+        // Gear the hero wears, chosen in the Forge among bought tiers. -1 = the best tier bought.
+        // Only the look changes; damage and health always use the bought levels above.
+        public int equippedBladeLevel = -1;
+        public int equippedArmorLevel = -1;
+
         public string language = "ru";
         public float musicVolume = 0.7f;
         public float sfxVolume = 0.85f;
