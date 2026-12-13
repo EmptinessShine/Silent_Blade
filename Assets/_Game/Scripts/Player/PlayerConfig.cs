@@ -65,6 +65,8 @@ namespace SilentBlade.Player
         [Range(0f, 1f)] public float blockDamageReduction = 0.7f;
         [Tooltip("How long one tap on the on-screen Block button holds the guard.")]
         [Min(0.05f)] public float tapBlockSeconds = 0.5f;
+        [Tooltip("Walking speed while holding the guard, as a share of moveSpeed. The hero keeps facing the enemy.")]
+        [Range(0f, 1f)] public float blockMoveSpeedMultiplier = 0.5f;
         [Range(0f, 1f)] public float blightGainOnBlock = 0.10f;
 
         [Header("Blight / Dark Strike")]

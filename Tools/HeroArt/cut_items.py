@@ -4,7 +4,7 @@ Swords are turned blade-up with the pivot on the grip; shields keep their pivot 
 Sizes are in sprite px (300 px = 1 Unity unit; the hero stands about 495 px tall).
     python3 Tools/HeroArt/cut_items.py
 """
-import json, os, uuid
+import json, os, re, uuid
 import numpy as np
 from PIL import Image
 
@@ -18,6 +18,12 @@ ITEMS = json.load(open(os.path.join(HERE, "hero_items.json")))
 def write_meta(png, pivot):
     """Sprite importer settings with a custom pivot. Keeps the GUID of an existing .meta."""
     meta = png + ".meta"
+    if os.path.exists(meta):  # Unity has expanded it: update only the pivot, keep the rest
+        text = open(meta).read()
+        text = re.sub(r"spritePivot: \{x: [^,]+, y: [^}]+\}", f"spritePivot: {{x: {round(pivot[0], 4):g}, y: {round(pivot[1], 4):g}}}", text)
+        text = re.sub(r"alignment: \d+", "alignment: 9", text, count=1)
+        open(meta, "w").write(text)
+        return
     guid = uuid.uuid4().hex
     if os.path.exists(meta):
         for line in open(meta):

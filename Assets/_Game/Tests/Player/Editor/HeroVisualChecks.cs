@@ -39,6 +39,7 @@ namespace SilentBlade.Tests.Player
                         HeroWardrobe.Clip clip = HeroAnimator.ClipOf(set, anim);
                         Require(clip.Length > 0, $"{anim} has no frames.");
                         foreach (Sprite f in clip.frames) Require(f != null, $"{anim} has an empty frame.");
+                        Require(clip.fists.Length == clip.Length, $"{anim} needs a fists overlay per frame so the hands grip the sword and shield.");
                     }
                 }
             });

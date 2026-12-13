@@ -122,6 +122,31 @@ def torso_x(f, ground):
     return float(xs.mean()) if len(xs) else f.shape[1] / 2
 
 
+FIST_RADIUS = 26   # sprite px: covers the drawn fist and a bit of the cuff
+
+
+def save_fists(im, pivot, grip, path):
+    """
+    The frame's own pixels around the fists that hold something, everything else transparent.
+    Drawn over the sword and shield (same pivot as the frame), so the fingers close around the
+    grip instead of the hilt lying on top of the hand. The sword's fist only counts when the
+    sword is drawn over the body; the shield's only when the shield hangs behind the arm.
+    """
+    a = np.asarray(im).copy()
+    h, w = a.shape[:2]
+    px, py = pivot[0] * w, (1 - pivot[1]) * h
+    yy, xx = np.mgrid[0:h, 0:w]
+    keep = np.zeros((h, w), np.float32)
+    for g, wanted in ((grip["w"], 1), (grip["s"], -1)):
+        if g[3] != wanted:
+            continue
+        d = np.hypot(xx - (px + g[0]), yy - (py - g[1]))
+        keep = np.maximum(keep, np.clip((FIST_RADIUS - d) / 3.0, 0, 1))
+    a[..., 3] = (a[..., 3] * keep).astype(np.uint8)
+    Image.fromarray(a).save(path)
+    write_meta(path, pivot)
+
+
 def full_frame(rgba, a, b, f):
     out = np.zeros_like(rgba)
     out[:, a:b] = f
@@ -130,8 +155,15 @@ def full_frame(rgba, a, b, f):
 
 def cut_armor(tier):
     folder = os.path.join(SRC, f"armor{tier}")
+    # optional counts.json: frames per strip if not the default; "deathTravel": false pins the
+    # fall in place too (for strips where Gemini spaced the falling figures unevenly)
+    counts_path = os.path.join(folder, "counts.json")
+    counts = json.load(open(counts_path)) if os.path.exists(counts_path) else {}
+    hands_path = os.path.join(folder, "hands.json")
+    hands = json.load(open(hands_path)) if os.path.exists(hands_path) else {}
     strips = {}
     for action, (n, ref, ratio) in ACTIONS.items():
+        n = counts.get(action, n)
         path = os.path.join(folder, action + ".jpg")
         if not os.path.exists(path):
             continue
@@ -160,7 +192,8 @@ def cut_armor(tier):
         for i, (a, b) in enumerate(s["segs"]):
             # Loops and strikes are drawn in place: pin the chest. A fall travels, so keep the
             # cell-to-cell motion and only line up its first frame.
-            cx = cell * (i + 0.5) + (torsos[0] - cell * 0.5) if action == "death" else torsos[i]
+            travel = action == "death" and counts.get("deathTravel", True)
+            cx = cell * (i + 0.5) + (torsos[0] - cell * 0.5) if travel else torsos[i]
             x0, x1 = int(min(a, cx - 10)), int(max(b, cx + 10))
             crop = s["frames"][i][:, x0:x1]
             ys = np.where((crop[..., 3] > 128).any(1))[0]
@@ -175,6 +208,9 @@ def cut_armor(tier):
             pivot = ((cx - x0) / (x1 - x0), 1 - (s["ground"] - y0) / (y1 - y0))
             write_meta(path, pivot)
             names.append(name)
+            grips = hands.get(action, [])
+            if i < len(grips):
+                save_fists(im, pivot, grips[i], path.replace(".png", "_Fists.png"))
         info[action] = dict(frames=names, scale=round(float(k), 4))
     return info
 
@@ -213,10 +249,16 @@ def write_wardrobe(result):
             h = hands.get(action, [])
             out.append(f"      {action}:")
             if not frames:
-                out += ["        frames: []", "        weapon: []", "        shield: []"]
+                out += ["        frames: []", "        fists: []", "        weapon: []", "        shield: []"]
                 continue
             out.append("        frames:")
             out += [f"        - {sprite_ref(f'Frames/Armor{tier}/{n}.png')}" for n in frames]
+            fists = [f"Frames/Armor{tier}/{n}_Fists.png" for n in frames]
+            if all(os.path.exists(os.path.join(ART, f)) for f in fists):
+                out.append("        fists:")
+                out += [f"        - {sprite_ref(f)}" for f in fists]
+            else:
+                out.append("        fists: []")
             for key, name in (("w", "weapon"), ("s", "shield")):
                 if len(h) == len(frames):
                     out.append(f"        {name}:")

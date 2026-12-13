@@ -65,5 +65,165 @@
    ],
    "scale": 0.6442
   }
+ },
+ "armor1": {
+  "idle": {
+   "frames": [
+    "Hero_A1_Idle_0",
+    "Hero_A1_Idle_1",
+    "Hero_A1_Idle_2",
+    "Hero_A1_Idle_3",
+    "Hero_A1_Idle_4",
+    "Hero_A1_Idle_5"
+   ],
+   "scale": 0.5756
+  },
+  "walk": {
+   "frames": [
+    "Hero_A1_Walk_0",
+    "Hero_A1_Walk_1",
+    "Hero_A1_Walk_2",
+    "Hero_A1_Walk_3",
+    "Hero_A1_Walk_4",
+    "Hero_A1_Walk_5",
+    "Hero_A1_Walk_6",
+    "Hero_A1_Walk_7"
+   ],
+   "scale": 0.6556
+  },
+  "light": {
+   "frames": [
+    "Hero_A1_Light_0",
+    "Hero_A1_Light_1",
+    "Hero_A1_Light_2",
+    "Hero_A1_Light_3",
+    "Hero_A1_Light_4",
+    "Hero_A1_Light_5",
+    "Hero_A1_Light_6"
+   ],
+   "scale": 0.6671
+  },
+  "heavy": {
+   "frames": [
+    "Hero_A1_Heavy_0",
+    "Hero_A1_Heavy_1",
+    "Hero_A1_Heavy_2",
+    "Hero_A1_Heavy_3",
+    "Hero_A1_Heavy_4",
+    "Hero_A1_Heavy_5",
+    "Hero_A1_Heavy_6",
+    "Hero_A1_Heavy_7"
+   ],
+   "scale": 0.6781
+  },
+  "block": {
+   "frames": [
+    "Hero_A1_Block_0",
+    "Hero_A1_Block_1",
+    "Hero_A1_Block_2"
+   ],
+   "scale": 0.4176
+  },
+  "hurt": {
+   "frames": [
+    "Hero_A1_Hurt_0",
+    "Hero_A1_Hurt_1",
+    "Hero_A1_Hurt_2",
+    "Hero_A1_Hurt_3"
+   ],
+   "scale": 0.4093
+  },
+  "death": {
+   "frames": [
+    "Hero_A1_Death_0",
+    "Hero_A1_Death_1",
+    "Hero_A1_Death_2",
+    "Hero_A1_Death_3",
+    "Hero_A1_Death_4",
+    "Hero_A1_Death_5",
+    "Hero_A1_Death_6"
+   ],
+   "scale": 0.7291
+  }
+ },
+ "armor2": {
+  "idle": {
+   "frames": [
+    "Hero_A2_Idle_0",
+    "Hero_A2_Idle_1",
+    "Hero_A2_Idle_2",
+    "Hero_A2_Idle_3",
+    "Hero_A2_Idle_4",
+    "Hero_A2_Idle_5"
+   ],
+   "scale": 0.5587
+  },
+  "walk": {
+   "frames": [
+    "Hero_A2_Walk_0",
+    "Hero_A2_Walk_1",
+    "Hero_A2_Walk_2",
+    "Hero_A2_Walk_3",
+    "Hero_A2_Walk_4",
+    "Hero_A2_Walk_5",
+    "Hero_A2_Walk_6",
+    "Hero_A2_Walk_7"
+   ],
+   "scale": 0.8042
+  },
+  "light": {
+   "frames": [
+    "Hero_A2_Light_0",
+    "Hero_A2_Light_1",
+    "Hero_A2_Light_2",
+    "Hero_A2_Light_3",
+    "Hero_A2_Light_4",
+    "Hero_A2_Light_5",
+    "Hero_A2_Light_6"
+   ],
+   "scale": 0.6644
+  },
+  "heavy": {
+   "frames": [
+    "Hero_A2_Heavy_0",
+    "Hero_A2_Heavy_1",
+    "Hero_A2_Heavy_2",
+    "Hero_A2_Heavy_3",
+    "Hero_A2_Heavy_4",
+    "Hero_A2_Heavy_5",
+    "Hero_A2_Heavy_6",
+    "Hero_A2_Heavy_7"
+   ],
+   "scale": 0.8404
+  },
+  "block": {
+   "frames": [
+    "Hero_A2_Block_0",
+    "Hero_A2_Block_1",
+    "Hero_A2_Block_2"
+   ],
+   "scale": 0.4252
+  },
+  "hurt": {
+   "frames": [
+    "Hero_A2_Hurt_0",
+    "Hero_A2_Hurt_1",
+    "Hero_A2_Hurt_2",
+    "Hero_A2_Hurt_3"
+   ],
+   "scale": 0.4183
+  },
+  "death": {
+   "frames": [
+    "Hero_A2_Death_0",
+    "Hero_A2_Death_1",
+    "Hero_A2_Death_2",
+    "Hero_A2_Death_3",
+    "Hero_A2_Death_4",
+    "Hero_A2_Death_5",
+    "Hero_A2_Death_6"
+   ],
+   "scale": 0.6885
+  }
  }
 }

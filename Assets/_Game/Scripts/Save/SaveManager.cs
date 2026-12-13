@@ -128,11 +128,38 @@ namespace SilentBlade.Save
             };
         }
 
+        /// <summary>Tier the hero wears for "blade" or "armor": the chosen one, never above the bought level.</summary>
+        public int GetEquippedLevel(string id)
+        {
+            int owned = GetUpgradeLevel(id);
+            int chosen = id switch
+            {
+                "blade" => Data.equippedBladeLevel,
+                "armor" => Data.equippedArmorLevel,
+                _ => -1
+            };
+            return chosen < 0 ? owned : Mathf.Min(chosen, owned);
+        }
+
+        /// <summary>Wear an already bought tier of "blade" or "armor". Picking the best tier follows future upgrades.</summary>
+        public void SetEquippedLevel(string id, int level)
+        {
+            int owned = GetUpgradeLevel(id);
+            int value = Mathf.Clamp(level, 0, owned);
+            if (value == owned) value = -1;
+            if (id == "blade") Data.equippedBladeLevel = value;
+            else if (id == "armor") Data.equippedArmorLevel = value;
+            else return;
+            Save();
+            OnSaveChanged?.Invoke();
+        }
+
         public void SetUpgradeLevel(string id, int level)
         {
             int clamped = Mathf.Clamp(level, 0, 3);
-            if (id == "blade") Data.bladeLevel = clamped;
-            else if (id == "armor") Data.armorLevel = clamped;
+            // A fresh upgrade is put on right away.
+            if (id == "blade") { Data.bladeLevel = clamped; Data.equippedBladeLevel = -1; }
+            else if (id == "armor") { Data.armorLevel = clamped; Data.equippedArmorLevel = -1; }
             else if (id == "blight") Data.blightLevel = clamped;
             Save();
             OnSaveChanged?.Invoke();
@@ -221,6 +248,8 @@ namespace SilentBlade.Save
             d.bladeLevel = Mathf.Clamp(d.bladeLevel, 0, 3);
             d.armorLevel = Mathf.Clamp(d.armorLevel, 0, 3);
             d.blightLevel = Mathf.Clamp(d.blightLevel, 0, 3);
+            d.equippedBladeLevel = Mathf.Clamp(d.equippedBladeLevel, -1, d.bladeLevel);
+            d.equippedArmorLevel = Mathf.Clamp(d.equippedArmorLevel, -1, d.armorLevel);
             d.musicVolume = float.IsNaN(d.musicVolume) ? 0.7f : Mathf.Clamp01(d.musicVolume);
             d.sfxVolume = float.IsNaN(d.sfxVolume) ? 0.85f : Mathf.Clamp01(d.sfxVolume);
             if (d.language != "kz" && d.language != "ru" && d.language != "en")

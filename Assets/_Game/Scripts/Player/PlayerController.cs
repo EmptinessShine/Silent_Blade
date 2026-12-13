@@ -232,15 +232,19 @@ namespace SilentBlade.Player
 
             if (_bufferedAttack != PlayerAttackKind.None && TryStartAttack(_bufferedAttack)) return;
 
+            int move = _heldMove != 0 ? _heldMove : (_tapMoveRemaining > 0f ? _tapMoveDirection : 0);
+
             if (WantsBlock)
             {
                 if (State != PlayerState.Block) SetState(PlayerState.Block);
-                _motor.Stop();
+                // Shuffle forward / back behind the guard at reduced speed, still facing the enemy.
+                float guardSpeed = Config.moveSpeed * Config.blockMoveSpeedMultiplier;
+                if (move != 0 && guardSpeed > 0f) _motor.Move(move, guardSpeed, seconds);
+                else _motor.Stop();
                 FaceTarget();
                 return;
             }
 
-            int move = _heldMove != 0 ? _heldMove : (_tapMoveRemaining > 0f ? _tapMoveDirection : 0);
             if (move != 0)
             {
                 SetState(PlayerState.Move);
