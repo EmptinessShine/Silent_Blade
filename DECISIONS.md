@@ -12,7 +12,7 @@
 - **What I changed & verified:** I enforced a static C# event bus (`CombatEvents`) plus shared `ScriptableObject` contracts (`OpponentData` for all 8 enemies/bosses across 2 Acts and `UpgradeConfig` for the 3-tier Forge) and `GameSessionState` (`DontDestroyOnLoad`) to pass the active duel target across scenes cleanly.
 
 ### 2. Main Menu UX & Navigation Flow — Variant 2 Bottom Dock (`MainMenuView`, `UINavigationController`, `SafeAreaFitter`)
-- **My decision & step:** After comparing three layout directions (left sidebar, bottom dock, and title+hub), I chose **Variant 2 (Dark Fantasy / Bottom Dock)** with a centered gothic title stage and four bottom dock actions (`Forge`, prominent `PLAY`, `Arenas`, `Options`), plus a top bar showing only Gold/Shards on the left and a quick audio mute toggle on the right. Before writing Unity C# UI code, I prototyped and verified all 6 screens and modal transitions in an interactive 16:9 Landscape HTML mockup.
+- **My decision & step** I chose three actions in the bottom row so `PLAY` stays centred between `Forge` and `Arenas` inside the safe area. Gold and shards stay at the top left. `Options` at the top right opens the shared settings panel, where players can mute all audio or adjust music and effects separately.
 - **What AI got wrong:**
   1. AI initially placed a `[KZ|RU|EN]` language bar directly in the Main Menu top bar, cluttering the title screen and duplicating controls.
   2. AI's first Canvas hierarchy omitted Android display-cutout handling (`Screen.safeArea`), which would clip edge buttons on notched phones.
@@ -58,6 +58,26 @@
   1. `ResultModalView` subscribed to `CombatEvents.OnDuelFinished` inside `Awake()`, which Unity never runs on a modal initialized as `SetActive(false)`.
   2. `BlightBar` used the orange `AccentEmber` color for its `trailColor`, making an empty `0%` gauge look full.
 - **What I changed & verified:** I removed `Awake`/`OnDestroy` subscription from `ResultModalView`, added `Show(bool victory)`, wired a serialized `resultModal` reference directly into `CombatHUDController.Configure(...)` and `HandleDuelFinished`, set `BlightBar`'s `trailColor` to transparent (`new Color(0, 0, 0, 0)`), and added `[DefaultExecutionOrder(-110)]` on `LocalizationManager` and `[DefaultExecutionOrder(-100)]` on `SaveManager`. Rebuilt scenes via `Silent Blade → Build UI Scenes & Data Assets` and verified working end-of-duel modals and HUD bars in Unity.
+
+### 9. Mobile Layout, Sequential Unlocks and Progress Reset
+
+- **My decision** Players can replay cleared opponents. Each victory over the current opponent unlocks the next one, and defeating the first boss opens Act II. I requested a reset with confirmation so players can start again and buy upgrades from scratch.
+- **How I directed AI** I shared an iPhone 13 Pro Max simulator screenshot showing the sword and shield covering the level bars. The equipment previews were anchored to the card centre while the bars were anchored to the top. I asked AI to move the icons before the bars and check for overlaps across screen sizes. Reviewing the screenshots also revealed that the FPS counter covered the fourth opponent card.
+- **Implementation** `ForgeView` reuses the left-hand `TrackIcon` for the equipped item. `ArenaSelectView` disables locked cards and `GameSessionState.SelectOpponent` checks access before a duel. `SaveManager.MarkOpponentDefeated` advances progress only when the player defeats the highest unlocked opponent. After confirmation, `SettingsModalView` calls `SaveManager.ResetProgress`. Both the save and its backup return to the first opponent, 150 gold, 5 shards and no upgrades. Language, volume, mute and FPS preferences survive the reset.
+- **Verification** `MobileMenuChecks` passed 2,180 assertions in Unity Play Mode using an isolated save. Layout checks covered six simulated landscape sizes, three languages and four equipment tiers. The tests also covered cancellation, reset from both the menu and a paused duel, save reload and buying an upgrade again. All 43 existing player, visual, duel and opponent selection checks passed.
+
+### 10. Four Arena Backgrounds for Eight Opponents
+
+- **My decision** I asked AI to integrate four backgrounds into the shared duel scene. Two opponents share each location. `DuelBootstrap` passes the selected opponent’s `arenaKey` to `DuelSetup.LoadArenaBackground`, which loads only the matching sprite for Forsaken Road, Plague Bastion, Ashen Crypt or Throne Hall.
+- **What needed care** Each painting includes its own floor. Stretching the image to fill a wide display could move the painted floor away from the fighters’ feet. `DuelBootstrap` scales the sprite uniformly, aligns the walking line 30% above the bottom of the image with the game floor and leaves room for camera shake.
+- **Verification** `DuelBootstrapChecks` confirmed the correct background for all eight opponents and the fallback for an unknown arena key. In a direct duel, the tests checked floor alignment and confirmed that the prototype blocks were hidden while the wall colliders remained active.
+
+### 11. Google Mobile Ads SDK and Rewarded Ads
+
+- **My decision** I asked AI to replace the simulated ad with the Google Mobile Ads Unity plugin (`com.google.ads.mobile` 11.7.0). The Android build uses Google’s test app and rewarded ad unit IDs. Ads are optional and the same service handles all three placements.
+- **What the prototype missed** The old coroutine granted a reward after a 1.5-second delay. It could not tell whether a player earned a reward, closed the ad early or encountered a loading error.
+- **How rewards flow** `AdMobTestRewardedService` initializes the SDK, loads an ad and notifies the UI when it is ready. Only the SDK reward callback can grant the benefit. The service clears that callback before invoking it to prevent duplicate grants. `ResultModalView` awards the extra victory gold or triggers Second Wind at 40% HP. `ForgeView` adds five shards through `SaveManager`. Closing an ad without earning a reward gives nothing. The service loads a fresh ad after each display and retries failed loads using real time, even while the game is paused.
+- **Verification** The Android debug APK built successfully and contains the SDK’s `MobileAds` and `RewardedAd` classes. Ad playback, early close and reward delivery on a physical Android device still need verification.
 
 ---
 
